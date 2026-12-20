@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "radarr.main": {
+      "title": "Radarr",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/radarr",
+      "gatewaySocket": "app.sock",
+      "url": "/app/radarr/",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+appname=radarr
+version=7.0.3-1
+display_name=Radarr
+desc=Movie collection manager: Radarr watches for the movies you want, grabs them through your download client, then renames and sorts them into your library.
+source=thirdparty
+platform=all
+maintainer=Radarr
+maintainer_url=https://radarr.video
+distributor=ValentinD
+desktop_uidir=ui
+desktop_applaunchname=radarr.main
+checkport=false
+ctl_stop=true
+disable_authorization_path=false
+changelog=First release: Radarr 7.0.3.10918, native, in a FygoOS window that follows the NAS theme. One package for ARM64 and x86-64. Content-Security-Policy in the FygoOS window, localhost API port for the other apps, optional external access.

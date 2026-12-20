@@ -1,0 +1,18 @@
+[
+  {
+    "stepTitle": "Uninstall Radarr",
+    "items": [
+      {
+        "type": "radio",
+        "field": "wizard_delete_data",
+        "label": "Radarr data",
+        "helpText": "Your movie list, settings, database and backups.",
+        "initValue": "false",
+        "options": [
+          { "label": "Keep it for a future reinstall", "value": "false" },
+          { "label": "Delete it (cannot be undone)", "value": "true" }
+        ]
+      }
+    ]
+  }
+]
