@@ -1,5 +1,5 @@
 appname=radarr
-version=7.0.3-1
+version=7.0.3-2
 display_name=Radarr
 desc=<p>Movie collection manager: finds the movies you want, grabs them and sorts them into your library.</p><p><br><a href="https://github.com/ValentinDoche/radarr-fygoos">Package repository</a></p>
 source=thirdparty
