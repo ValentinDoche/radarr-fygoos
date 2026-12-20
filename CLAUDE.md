@@ -1,0 +1,76 @@
+# radarr-fygoos
+
+Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/radarr-fygoos, branch `main`. Follows the common package base (`../CLAUDE.md`), restated here with this project's values.
+
+## Conventions
+
+- English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
+- LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
+- Ask the user before any download (file, source, size). Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/radarr.fpk` only if everything passes (see `../CLAUDE.md`).
+- `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
+
+## Manifest
+
+- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.0.3-1`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
+- `maintainer=Radarr`, `maintainer_url=https://radarr.video`, `distributor=ValentinD`.
+- `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, ARM64 + x86-64 runtimes).
+- `desc`: one sentence. No reverse proxy note (no special settings needed). No category.
+
+## Upstream binary
+
+- `build.sh` downloads `Radarr.master.<version>.linux-core-{arm64,x64}.tar.gz` from the GitHub release `v<version>`, verifies each against the asset `digest` of the GitHub API (`.cache/<version>/release.json`), caches them in `.cache/<version>`. License copied to `app/licenses/Radarr-LICENSE`.
+- Built-in updater off: `package_info` (`UpdateMethod=External`) next to the `bin` folder, plus `UpdateMechanism=External` in config and env. `/api/v3/system/status` shows `packageUpdateMechanism: external`.
+- `.github/workflows/check-upstream.yml`: every 8 h from midnight Paris (`0 23,7,15 * * *`), opens an issue assigned to the owner when `Radarr/Radarr` has a newer release (deduplicated by title).
+
+## Access: socket, port, External access, Window / New tab
+
+- Radarr listens on `127.0.0.1:47878` with URL base `/app/radarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.1.2) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 7878): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
+- Gateway flags: `-theme`, `-csp enforce`, `-unavailable "Radarr is starting, try again in a few seconds."`.
+- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 47878, free unless already held by our gateway.
+- `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/radarr`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/app/radarr/"`. `upgrade_callback` calls it again.
+- `safe_write` for every file the scripts write (temp file + `mv -f`, refuses symlinks).
+- Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
+
+## Forms
+
+- `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
+- `wizard/config`: `wizard_port` ("Other apps on the NAS can use Radarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Radarr on this port."), radio `wizard_open_mode` "Desktop icon opens".
+- `wizard/uninstall`: keep / delete data.
+- Short plain helpText, no HTML entities, no over-explaining.
+
+## Data
+
+- Shared folder `Radarr` (`config/resource` `data-share`, rw for `radarr`): `config.xml`, `radarr.db`, logs, backups, MediaCover. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`, falls back to `TRIM_PKGVAR`.
+- `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `radarr.out`.
+- `disable_authorization_path=false`: Radarr reads and writes the user's movie and download folders (access granted in App Settings, like Sonarr).
+
+## Build
+
+```bash
+FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
+```
+
+Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`.
+
+## Tests
+
+- `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging: `MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/radarr-fygoos -- bash tests/integration.sh`. CI runs it too.
+- Manual checks: `/app/radarr/api/v3/system/status` (API key from `config.xml`) shows `urlBase: /app/radarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Radarr on `127.0.0.1:47878` only.
+- CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
+- `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
+- Final test on nas01 by the user before a release.
+
+## README
+
+Icon, title, one sentence, release badge only, screenshots provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Port and external access, Updates, Build, How it works, Credits.
+
+## Project specifics
+
+- **Layout**: one package with both runtimes, `app/radarr-{arm64,amd64}/bin/` (the release's `Radarr/` folder renamed) and `app/radarr-<arch>/package_info`, gateways `app/bin/gateway-{arm64,amd64}`. `cmd/common` picks with `arch()` (`uname -m`); `pid_of` checks `/proc/<pid>/exe` against the right binary.
+- **Runs from a folder named `bin`**: Radarr reads `../package_info` only then, which sets the external update mechanism and the package version shown in System → Status.
+- **Env vars** (prefix `RADARR__`: `RADARR__LOG__CONSOLEFORMAT` and the `Radarr:Server`, `Radarr:App`, `Radarr:Update` sections in the binaries; port, bind address and URL base verified at runtime, they are not written to `config.xml`): `RADARR__SERVER__BINDADDRESS=127.0.0.1`, `RADARR__SERVER__PORT=47878`, `RADARR__SERVER__URLBASE=/app/radarr`, `RADARR__APP__LAUNCHBROWSER=false`, `RADARR__UPDATE__MECHANISM=External`, `RADARR__UPDATE__AUTOMATICALLY=false`. Started with `-nobrowser -data=<share>`.
+- **First `config.xml`** (seeded with `safe_write` if missing): `LaunchBrowser=False`, `UpdateMechanism=External`, `AnalyticsEnabled=False`.
+- **ICU required**: Radarr cannot create its database in .NET's invariant globalization mode (`CultureNotFoundException`), so `cmd/main` fails with a clear message if `libicuuc.so.*` is missing (checked with `compgen -G`).
+- **CSP**: `-csp enforce` without `-csp-extra`; no violation on the main pages and the header search in report mode. Radarr's search worker is a same-origin file (`7-*.js`), allowed by `script-src 'self'` (no blob worker, unlike Sonarr).
+- **API v3**, like Sonarr. Radarr asks for an authentication method on first launch; its `AllowedHosts` setting, if filled, must include every host used (FygoOS host for the window, `127.0.0.1` for the other apps).
+- **Update procedure**: set `RADARR_VERSION` in `build.sh` and `version=<first three parts>-1`, build (downloads and verifies), test in WSL, user test on nas01, release.
