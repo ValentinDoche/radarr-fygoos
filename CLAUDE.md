@@ -63,7 +63,7 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 
 ## README
 
-Icon, title, one sentence, release badge only, screenshots provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Port and external access, Updates, Build, How it works, Credits.
+Icon, title, one sentence, release badge only, screenshots in `docs/screenshots/` provided by the user (`hero.png`, `app-center-<version>.png`, `settings.png`, `settings-general.png`; rename the file when a screenshot changes). Sections: Features, Install, Port and external access, Updates, Build, How it works, Credits.
 
 ## Project specifics
 

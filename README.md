@@ -8,6 +8,8 @@
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?include_prereleases&label=release)](../../releases/latest)
 
+<img src="docs/screenshots/hero.png" width="860" alt="Radarr running in a FygoOS window">
+
 </div>
 
 ## Features
@@ -28,6 +30,10 @@
 3. In **App Settings**, give Radarr access to your movie library and download folders.
 4. Open **Radarr** from the desktop and set up a login.
 
+<div align="center">
+<img src="docs/screenshots/app-center-7.1.2-1.png" width="720" alt="Radarr installed in the FygoOS App Center">
+</div>
+
 ## Port and external access
 
 The desktop window uses the FygoOS gateway at `/app/radarr/`, so it needs no port. Radarr also has a port (default 7878), set in **App Settings → Settings → Edit**:
@@ -36,6 +42,17 @@ The desktop window uses the FygoOS gateway at `/app/radarr/`, so it needs no por
 - **External access on**: other devices, remote access or a reverse proxy can reach Radarr on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
 
 Radarr's URL base is `/app/radarr`; requests without it get it added, so `http://<NAS IP>:<port>/` works too.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/settings.png" alt="External access settings"></td>
+    <td><img src="docs/screenshots/settings-general.png" alt="Gateway access path, admin only"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>External access and port</sub></td>
+    <td align="center"><sub>Gateway path, admin only</sub></td>
+  </tr>
+</table>
 
 ### Security
 
