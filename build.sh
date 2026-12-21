@@ -18,6 +18,8 @@ PKG_VERSION="$(sed -n 's/^version=//p' package/manifest)"
 [ "${PKG_VERSION%-*}" = "${RADARR_VERSION%.*}" ] \
   || { echo "manifest version $PKG_VERSION does not match Radarr $RADARR_VERSION" >&2; exit 1; }
 VERSION="$RADARR_VERSION"
+# PREVIEW=1 (set by CI for a v<version>-PREVIEW tag) marks the version shown in the app.
+SHOWN_VERSION="$PKG_VERSION${PREVIEW:+-PREVIEW}"
 CACHE=".cache/$VERSION"
 mkdir -p "$CACHE" dist
 
@@ -54,7 +56,7 @@ PY
   mv "$dir/Radarr" "$dir/bin"
   # Radarr shows this instead of its own updater.
   cat > "$dir/package_info" <<INFO
-PackageVersion=$VERSION ($PKG_VERSION)
+PackageVersion=$VERSION ($SHOWN_VERSION)
 PackageAuthor=[ValentinD](https://github.com/ValentinDoche/radarr-fygoos)
 UpdateMethod=External
 UpdateMethodMessage=Updates come with new versions of the FygoOS package in the App Center.
@@ -71,4 +73,4 @@ done
 mv "$stage"/*.fpk dist/radarr.fpk
 python -I tools/fixperms.py dist/radarr.fpk
 rm -rf "$stage"
-echo "Built dist/radarr.fpk (Radarr $VERSION)"
+echo "Built dist/radarr.fpk (Radarr $VERSION, package $SHOWN_VERSION)"
