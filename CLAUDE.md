@@ -12,7 +12,7 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 
 ## Manifest
 
-- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.0.3-1`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
+- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.1.2-1`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
 - `maintainer=Radarr`, `maintainer_url=https://radarr.video`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, ARM64 + x86-64 runtimes).
 - `desc`: one sentence. No reverse proxy note (no special settings needed). No category.

@@ -13,7 +13,7 @@ FNPACK="$(command -v "$FNPACK" || realpath "$FNPACK")"
 
 # Radarr's own version has four parts; fnpack allows three (x.y.z-r), so the
 # manifest carries the first three and this file the full one.
-RADARR_VERSION=7.0.3.10918
+RADARR_VERSION=7.1.2.11103
 PKG_VERSION="$(sed -n 's/^version=//p' package/manifest)"
 [ "${PKG_VERSION%-*}" = "${RADARR_VERSION%.*}" ] \
   || { echo "manifest version $PKG_VERSION does not match Radarr $RADARR_VERSION" >&2; exit 1; }
