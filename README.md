@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="package/ICON_256.PNG" width="96" alt="Radarr icon">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/icon-dark.png">
+  <img src="package/ICON_256.PNG" width="96" alt="Radarr icon">
+</picture>
 
 # Radarr for FygoOS
 
