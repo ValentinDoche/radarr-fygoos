@@ -4,17 +4,19 @@
     "items": [
       {
         "type": "tips",
-        "helpText": "Radarr opens in a FygoOS window. On first launch, set up a login. Give Radarr access to your movie and download folders in the app settings. The port lets other apps on the NAS use Radarr's API; External access also opens it to your network."
+        "helpText": "After the install, give Radarr access to your movie and download folders in System Settings, Apps, Radarr, Accessible files. Then open Radarr and set up a login."
       },
       {
         "type": "switch",
         "field": "wizard_port_access",
-        "label": "External access"
+        "label": "External access",
+        "helpText": "Lets other devices on your network open Radarr. You can turn it on later in App Settings."
       },
       {
         "type": "text",
         "field": "wizard_port",
         "label": "Port",
+        "helpText": "Keep 7878 unless another app already uses it.",
         "initValue": "7878",
         "rules": [
           { "required": true, "message": "Enter a port" },
