@@ -32,9 +32,11 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 <table>
   <tr>
-    <td width="100%"><img src="docs/screenshots/app-center-7.1.2-1.png" alt="Radarr in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center.png" alt="Radarr in the App Center"></td>
   </tr>
   <tr>
+    <td align="center"><sub>Install form</sub></td>
     <td align="center"><sub>Radarr in the App Center</sub></td>
   </tr>
 </table>
