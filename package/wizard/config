@@ -26,6 +26,7 @@
         "type": "radio",
         "field": "wizard_open_mode",
         "label": "Desktop icon opens",
+        "helpText": "New browser tab only works with External access on.",
         "initValue": "window",
         "options": [
           { "label": "FygoOS window", "value": "window" },
