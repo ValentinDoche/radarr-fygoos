@@ -7,7 +7,7 @@
 [Radarr](https://radarr.video) finds the movies you want, downloads them and sorts them into your library. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?label=release)](../../releases/latest)
-[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
 <img src="docs/screenshots/hero-7.1.2-3.png" width="860" alt="Radarr running in a FygoOS window">
 
