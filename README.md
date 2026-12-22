@@ -4,7 +4,7 @@
 
 # Radarr for FygoOS
 
-[Radarr](https://radarr.video), the movie collection manager, packaged natively for the FygoOS (fnOS) App Center.
+[Radarr](https://radarr.video) finds the movies you want, downloads them and sorts them into your library. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?include_prereleases&label=release)](../../releases/latest)
 
@@ -14,80 +14,101 @@
 
 ## Features
 
-- **Opens in a FygoOS window** through the system gateway: no port to open, FygoOS login required, then Radarr's own login.
-- **API for other apps on the NAS** at `http://127.0.0.1:<port>/app/radarr`, always on: Prowlarr, Overseerr and other apps connect to Radarr there.
-- **Optional external access** on the same port, for other devices, remote access or a reverse proxy, and the choice to open the desktop icon in a FygoOS window or a new browser tab. Changes apply within 5 seconds.
-- **No Docker**: the official Radarr release plus the shared FygoOS gateway. One package for ARM64 and x86-64.
-- **Follows the FygoOS theme** when Radarr's theme is on **Auto** (the default).
-- **Data in a `Radarr` shared folder**, visible in Files.
-- **Updates through the package**: Radarr's built-in updater is replaced by the App Center. New Radarr releases are detected automatically and shipped as new packages.
-- **Admin-only** desktop entry.
+- Opens in a window on the FygoOS desktop, for administrators.
+- Closed to your network by default.
+- Can be opened to other devices if you want.
+- Follows the light or dark theme of FygoOS, when Radarr's theme is on **Auto** (the default).
+- Works on ARM64 and x86-64 NAS, with the same package.
+- Keeps its data in a `Radarr` shared folder, visible in Files.
 
 ## Install
 
-1. Download `radarr.fpk` from the [latest release](../../releases/latest), or [build it](#build).
-2. In FygoOS, open **App Center → Manual install** and pick the file. The package is unsigned, so FygoOS shows a warning.
+1. Download `radarr.fpk` from the [latest release](../../releases/latest).
+2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
 3. In **App Settings**, give Radarr access to your movie library and download folders.
 4. Open **Radarr** from the desktop and set up a login.
 
-<div align="center">
-<img src="docs/screenshots/app-center-7.1.2-1.png" width="720" alt="Radarr installed in the FygoOS App Center">
-</div>
-
-## Port and external access
-
-The desktop window uses the FygoOS gateway at `/app/radarr/`, so it needs no port. Radarr also has a port (default 7878), set in **App Settings → Settings → Edit**:
-
-- **External access off**: the port only answers on the NAS itself. Other apps on the NAS use Radarr at `http://127.0.0.1:<port>/app/radarr`. In Prowlarr for FygoOS (**Settings → Apps → Radarr**), use `http://127.0.0.1:<port>/app/radarr` as Radarr server.
-- **External access on**: other devices, remote access or a reverse proxy can reach Radarr on the port. You can then choose whether the desktop icon opens a FygoOS window or a new browser tab.
-
-Radarr's URL base is `/app/radarr`; requests without it get it added, so `http://<NAS IP>:<port>/` works too.
-
 <table>
   <tr>
-    <td><img src="docs/screenshots/settings.png" alt="External access settings"></td>
-    <td><img src="docs/screenshots/settings-general.png" alt="Gateway access path, admin only"></td>
+    <td width="100%"><img src="docs/screenshots/app-center-7.1.2-1.png" alt="Radarr in the App Center"></td>
   </tr>
   <tr>
-    <td align="center"><sub>External access and port</sub></td>
-    <td align="center"><sub>Gateway path, admin only</sub></td>
+    <td align="center"><sub>Radarr in the App Center</sub></td>
   </tr>
 </table>
 
+## Who can open Radarr
+
+After the install, only FygoOS administrators can open Radarr, from the desktop. Nothing is open on your network.
+
+To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:7878`, for example `http://192.168.1.20:7878`, and sign in to Radarr.
+
+| | External access off | External access on |
+|---|---|---|
+| FygoOS desktop | Yes | Yes |
+| Other apps on the NAS, at `http://127.0.0.1:7878` | Yes | Yes |
+| Other devices on your network | No | Yes |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/settings.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general.png" alt="Address in FygoOS, no port"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>External access and port</sub></td>
+    <td align="center"><sub>Address in FygoOS, no port</sub></td>
+  </tr>
+</table>
+
+### Other settings
+
+You find these in **App Settings → Settings → Edit** too:
+
+- **Port**: 7878 by default. Change it if another app already uses it.
+- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+
+### Connecting Prowlarr
+
+In Prowlarr, open **Settings → Apps**, add Radarr and enter `http://127.0.0.1:7878` as **Radarr Server**.
+
 ### Security
 
-- The FygoOS window runs on the FygoOS origin: a flaw in Radarr's web UI could act with your FygoOS session. Radarr shows third-party content (indexer and metadata results), so a separate origin is safer: turn on External access and open Radarr in a new browser tab, or use a reverse proxy on its own subdomain with HTTPS. The gateway also enforces a Content-Security-Policy that blocks injected scripts, which reduces but does not remove the risk.
-- The new browser tab is plain HTTP. Beyond your LAN, put HTTPS in front with a reverse proxy.
-- Radarr's `config.xml` (with its API key) and database are in the `Radarr` shared folder: anyone who can open that folder in Files can read them.
+- Port 7878 uses HTTP, without encryption. To use Radarr from the internet, put a reverse proxy with HTTPS in front of it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in Radarr could reach your FygoOS session. Radarr also shows content from other sites (indexers, movie information). The package blocks injected scripts to reduce this risk. Opening Radarr in a new browser tab avoids it.
+- The `Radarr` shared folder contains Radarr's API key and database. Only share it with people you trust.
 
 ## Updates
 
-Radarr normally updates itself. Here the package sets the update mechanism to external, so Radarr shows that updates come from the App Center. A GitHub workflow checks for new Radarr releases every 8 hours and opens an issue when one is out.
+Install the new `.fpk` over the old one: your data stays. Radarr's own updater is turned off. This repository checks for new Radarr versions every 8 hours.
 
-## Build
+## For developers
 
-Requirements: Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
+### Build
+
+You need Go, Python 3, curl and [fnpack](https://developer.fnnas.com/docs/cli/fnpack/).
 
 ```bash
 FNPACK=/path/to/fnpack ./build.sh
 ```
 
-The script downloads the Radarr releases set in `build.sh` (`RADARR_VERSION`; the manifest holds its first three parts, as fnpack requires), checks each archive against the SHA-256 published by GitHub, compiles the gateway and packs `dist/radarr.fpk` (unsigned, for local install).
+The result is `dist/radarr.fpk`. The script downloads the official Radarr version set in `build.sh` (`RADARR_VERSION`), checks it and adds the gateway.
 
-## How it works
+### How it works
 
-Radarr can't listen on a Unix socket, which the FygoOS gateway needs. So Radarr listens on `127.0.0.1:47878` with URL base `/app/radarr`, and the shared gateway ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)) forwards to it from the gateway socket and from the chosen port. Radarr itself is never exposed directly. The package holds both runtimes (`radarr-arm64/`, `radarr-amd64/`) and starts the one for the NAS.
+Two programs run on the NAS:
+
+1. **Radarr**, on port 47878. This port only answers on the NAS itself, even with External access on.
+2. **The gateway** ([gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos)), which receives the visits from the FygoOS window and from the Radarr port, and passes them to Radarr.
+
+FygoOS serves the app under `/app/radarr`, which is set as Radarr's URL base. On port 7878, the gateway adds `/app/radarr` by itself.
 
 | Path | Content |
 |---|---|
-| `src/go.mod` | Pins the [gateway-fygoos](https://github.com/ValentinDoche/gateway-fygoos) version that `build.sh` compiles. |
-| `package/manifest` | App metadata. |
-| `package/cmd/` | Lifecycle scripts. `main` starts, stops and checks Radarr and the gateway; the callbacks save the settings; uninstall can delete Radarr's data. |
-| `package/wizard/` | Install, settings and uninstall forms. |
-| `package/app/ui/config` | Desktop entry using the FygoOS gateway (`/app/radarr`). |
-| `tests/integration.sh` | Installs and runs the built package, then checks the socket, port, External access and desktop entry. |
-| `tools/fixperms.py` | Sets file owners and modes in the `.fpk` (needed when building on Windows). |
+| `package/` | What FygoOS installs: app details, start and stop scripts, settings forms, icons. |
+| `src/go.mod` | The gateway version. |
+| `tests/integration.sh` | Installs and runs the package, then checks it. |
+| `tools/` | Scripts used by `build.sh`. |
 
 ## Credits
 
-[Radarr](https://github.com/Radarr/Radarr) by the Radarr team, GPL-3.0. This package ships the unmodified official release; its source is at https://github.com/Radarr/Radarr. The icon is Radarr's. This repository adds the FygoOS packaging.
+[Radarr](https://github.com/Radarr/Radarr) is made by the Radarr team (GPL-3.0 license), and so is the icon. This package contains the unmodified official release; its source code is at https://github.com/Radarr/Radarr. This repository only adds what FygoOS needs.
