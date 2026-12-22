@@ -6,7 +6,7 @@
         "type": "radio",
         "field": "wizard_delete_data",
         "label": "Radarr data",
-        "helpText": "Your movie list, settings, database and backups.",
+        "helpText": "Deleting empties the Radarr shared folder, including any movie you put in it. Movies in other folders are kept.",
         "initValue": "false",
         "options": [
           { "label": "Keep it for a future reinstall", "value": "false" },

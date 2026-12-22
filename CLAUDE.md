@@ -40,7 +40,7 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
 - `wizard/config`: `wizard_port` ("Other apps on the NAS can use Radarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Radarr on this port."), radio `wizard_open_mode` "Desktop icon opens".
-- `wizard/uninstall`: keep / delete data.
+- `wizard/uninstall`: keep / delete data ("Deleting empties the Radarr shared folder, including any movie you put in it. Movies in other folders are kept.").
 - Short plain helpText, no HTML entities, no over-explaining.
 
 ## Data
