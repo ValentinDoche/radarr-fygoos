@@ -74,7 +74,8 @@ Written for the person who installs the app: plain words, one idea per point, wh
 
 ## Project specifics
 
-- **Layout**: one package with both runtimes, `app/radarr-{arm64,amd64}/bin/` (the release's `Radarr/` folder renamed) and `app/radarr-<arch>/package_info`, gateways `app/bin/gateway-{arm64,amd64}`. `cmd/common` picks with `arch()` (`uname -m`); `pid_of` checks `/proc/<pid>/exe` against the right binary.
+- **Layout**: one package with both runtimes, `app/radarr-{arm64,amd64}/bin/` (the release's `Radarr/` folder renamed) and `app/radarr-<arch>/package_info`, gateways `app/bin/gateway-{arm64,amd64}`. `cmd/common` picks with `arch()` (`uname -m`); `pid_of` checks `/proc/<pid>/exe` against the right binary, ` (deleted)` suffix accepted (binary replaced while running).
+- **Start**: `cmd/main` waits up to 60 s (`RADARR_START_WAIT`, for the tests) for Radarr to listen. Still alive after that (long migration, slow NAS): start succeeds and the gateway shows its `-unavailable` text. It fails only if the process is dead. A Radarr or gateway still running from a replaced binary is stopped first, then the new one starts; a healthy one is left alone.
 - **Runs from a folder named `bin`**: Radarr reads `../package_info` only then, which sets the external update mechanism and the package version shown in System → Status.
 - **Env vars** (prefix `RADARR__`: `RADARR__LOG__CONSOLEFORMAT` and the `Radarr:Server`, `Radarr:App`, `Radarr:Update` sections in the binaries; port, bind address and URL base verified at runtime, they are not written to `config.xml`): `RADARR__SERVER__BINDADDRESS=127.0.0.1`, `RADARR__SERVER__PORT=47878`, `RADARR__SERVER__URLBASE=/app/radarr`, `RADARR__APP__LAUNCHBROWSER=false`, `RADARR__UPDATE__MECHANISM=External`, `RADARR__UPDATE__AUTOMATICALLY=false`. Started with `-nobrowser -data=<share>`.
 - **First `config.xml`** (seeded with `safe_write` if missing): `LaunchBrowser=False`, `UpdateMechanism=External`, `AnalyticsEnabled=False`.

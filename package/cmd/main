@@ -23,11 +23,16 @@ XML
     nohup "$(radarr_bin)" -nobrowser -data="$data" \
     >> "${TRIM_PKGVAR}/radarr.out" 2>&1 &
   echo $! > "${TRIM_PKGVAR}/radarr.pid"
-  for _ in $(seq 1 60); do
+  local max="${RADARR_START_WAIT:-60}"
+  [ "$max" -gt 0 ] 2>/dev/null || max=60
+  for _ in $(seq 1 "$max"); do
     port_in_use "$RADARR_PORT" && return 0
     kill -0 "$(cat "${TRIM_PKGVAR}/radarr.pid")" 2>/dev/null || break
     sleep 1
   done
+  # Still alive: a long start (database migration, slow NAS). The gateway shows
+  # its waiting message until Radarr answers.
+  pid_of radarr >/dev/null && return 0
   fail "Radarr did not start. See $data/logs/radarr.txt."
 }
 
@@ -51,8 +56,15 @@ stop_one() {
   local pid; pid="$(pid_of "$1")" || { rm -f "${TRIM_PKGVAR}/$1.pid"; return 0; }
   kill -TERM "$pid"
   for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-  kill -KILL "$pid" 2>/dev/null
+  kill -KILL "$pid" 2>/dev/null && sleep 1
   rm -f "${TRIM_PKGVAR}/$1.pid"
+}
+
+# Stop a component still running from a binary that an update replaced, so that
+# start launches the new one.
+stop_replaced() {
+  local pid; pid="$(pid_of "$1")" || return 0
+  case "$(readlink "/proc/${pid}/exe" 2>/dev/null)" in *" (deleted)") stop_one "$1" ;; esac
 }
 
 case "$1" in
@@ -60,6 +72,8 @@ case "$1" in
     [ -n "$(arch)" ] || fail "Unsupported architecture: $(uname -m)."
     mkdir -p "${TRIM_PKGVAR}"
     drop_symlinks "${TRIM_PKGVAR}/gateway.log" "${TRIM_PKGVAR}/radarr.out"
+    stop_replaced gateway
+    stop_replaced radarr
     start_radarr
     start_gateway
     ;;

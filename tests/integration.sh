@@ -32,6 +32,56 @@ check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
 check install_callback 0 "$(wizard_port=$PORT wizard_port_access=false cmd install_callback)"
+
+# --- Slow start and dead process: Radarr's binary is replaced by a fake one.
+bin="$(. "$W/pkg/cmd/common"; radarr_bin)"
+mv "$bin" "$W/Radarr.real"
+# Alive but never listening: a copy of bash that takes the place of the script,
+# so that /proc/<pid>/exe is the path of Radarr's binary. Not a copy of sleep: a
+# multi-call coreutils picks the tool from the file name.
+cat > "$W/Radarr.slow" <<'SH'
+#!/bin/bash
+cp "$BASH" "$0.new" && mv -f "$0.new" "$0" && exec "$0" -c 'for _ in {1..300}; do sleep 1; done'
+SH
+chmod 755 "$W/Radarr.slow"
+cp -p "$W/Radarr.slow" "$bin"
+check "slow start" 0 "$(RADARR_START_WAIT=3 cmd main start)"
+rpid="$(cat "$W/var/radarr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+check "slow start: status" 0 "$(cmd main status)"
+check "slow start: the gateway answers" 502 "$(sock "http://x$PREFIX/")"
+mv -f "$W/Radarr.real" "$bin"
+check "binary replaced while running" "$bin \\(deleted\\)" "$(readlink "/proc/$rpid/exe")"
+check "binary replaced: status" 0 "$(cmd main status)"
+check "slow start: stop" 0 "$(cmd main stop)"
+check "slow start: both processes stopped" no "$(kill -0 "$rpid" 2>/dev/null || kill -0 "$gpid" 2>/dev/null && echo yes || echo no)"
+check "slow start: status after stop" 3 "$(cmd main status)"
+
+# Both binaries replaced while running: start must switch to the new ones.
+gw="$(. "$W/pkg/cmd/common"; gateway_bin)"
+mv "$bin" "$W/Radarr.real" && cp -p "$W/Radarr.slow" "$bin"
+check "replaced: start the old one" 0 "$(RADARR_START_WAIT=3 cmd main start)"
+rpid="$(cat "$W/var/radarr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+mv -f "$W/Radarr.real" "$bin"
+cp -p "$gw" "$W/gateway.new" && mv -f "$W/gateway.new" "$gw"
+check "replaced: start" 0 "$(cmd main start)"
+check "replaced: old processes stopped" no "$(kill -0 "$rpid" 2>/dev/null || kill -0 "$gpid" 2>/dev/null && echo yes || echo no)"
+rpid="$(cat "$W/var/radarr.pid")" gpid="$(cat "$W/var/gateway.pid")"
+check "replaced: new Radarr runs" "$bin" "$(readlink "/proc/$rpid/exe")"
+check "replaced: new gateway runs" "$gw" "$(readlink "/proc/$gpid/exe")"
+check "healthy: start again" 0 "$(cmd main start)"
+check "healthy: not restarted" "$rpid $gpid" "$(cat "$W/var/radarr.pid") $(cat "$W/var/gateway.pid")"
+check "replaced: stop" 0 "$(cmd main stop)"
+
+mv "$bin" "$W/Radarr.real"
+printf '#!/bin/bash\nexit 1\n' > "$bin"; chmod 755 "$bin"
+check "dead process: start fails" 1 "$(RADARR_START_WAIT=3 cmd main start)"
+check "dead process: error message" 1 "$(grep -c 'radarr\.txt' "$W/err")"
+check "dead process: no gateway" no "$([ -e "$W/var/gateway.pid" ] && echo yes || echo no)"
+check "dead process: status" 3 "$(cmd main status)"
+mv -f "$W/Radarr.real" "$bin"
+rm -f "$W/err"
+# --- End of slow start and dead process.
+
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || dump
 check status 0 "$(cmd main status)"
 sleep 2
