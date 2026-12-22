@@ -89,7 +89,9 @@ In Prowlarr, open **Settings → Apps**, add Radarr and enter `http://127.0.0.1:
 
 ## Updates
 
-Install the new `.fpk` over the old one: your data stays. Radarr's own updater is turned off. This repository checks for new Radarr versions every 8 hours.
+Install the new `.fpk` over the old one: your data stays. Radarr's own updater is turned off.
+
+To be told about new versions, choose **Watch → Custom → Releases** at the top of this page on GitHub.
 
 ## For developers
 

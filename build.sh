@@ -57,7 +57,7 @@ PY
 PackageVersion=$VERSION ($PKG_VERSION)
 PackageAuthor=[ValentinD](https://github.com/ValentinDoche/radarr-fygoos)
 UpdateMethod=External
-UpdateMethodMessage=Updates come with new versions of the FygoOS package in the App Center.
+UpdateMethodMessage=install the new .fpk from the [releases page](https://github.com/ValentinDoche/radarr-fygoos/releases/latest) over this one, in the FygoOS App Center.
 Branch=master
 INFO
   cp "$dir/bin/LICENSE" "$stage/app/licenses/Radarr-LICENSE"
