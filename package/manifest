@@ -1,9 +1,10 @@
 appname=radarr
-version=7.1.2-1
+version=7.1.2-2
 display_name=Radarr
 desc=<p>Movie collection manager: finds the movies you want, grabs them and sorts them into your library.</p><p><br><a href="https://github.com/ValentinDoche/radarr-fygoos">Package repository</a></p>
 source=thirdparty
 platform=all
+os_min_version=1.2.1010
 maintainer=Radarr
 maintainer_url=https://radarr.video
 distributor=ValentinD
@@ -12,4 +13,4 @@ desktop_applaunchname=radarr.main
 checkport=false
 ctl_stop=true
 disable_authorization_path=false
-changelog=Radarr 7.1.2.11103 (release notes: https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103).
+changelog=Installs on FygoOS 1.2.1010 too. The External access switch of the install form no longer looks on when it is off. Radarr 7.1.2.11103 (release notes: https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103).
