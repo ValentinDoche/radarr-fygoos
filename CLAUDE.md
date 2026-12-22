@@ -47,6 +47,7 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 
 - Shared folder `Radarr` (`config/resource` `data-share`, rw for `radarr`): `config.xml`, `radarr.db`, logs, backups, MediaCover. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`, falls back to `TRIM_PKGVAR`.
 - `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `radarr.out`.
+- `uninstall_callback` (choice "Delete it" only) empties `TRIM_PKGVAR` and the share. Paths are resolved with `readlink -f`, then must be in `/vol*` or `/var/apps` and end in `/Radarr` (share) or `/radarr`, `/radarr/var` (`TRIM_PKGVAR`). A refusal, a failure or a shared folder that is not found writes a message and still exits 0: the effect of an error code on FygoOS is not known.
 - `disable_authorization_path=false`: Radarr reads and writes the user's movie and download folders (access granted in App Settings, like Sonarr).
 
 ## Build
@@ -61,6 +62,7 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 
 - `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging: `MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/radarr-fygoos -- bash tests/integration.sh`. CI runs it too.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
+- Uninstall cases: `RADARR_UNINSTALL_TEST_ROOT` (tests only) moves the root `uninstall_callback` accepts from `/` to a folder in `/tmp`: `<root>/vol*` and `<root>/var/apps` replace `/vol*` and `/var/apps`, nothing outside `<root>` can be deleted, an invalid value refuses everything.
 - Manual checks: `/app/radarr/api/v3/system/status` (API key from `config.xml`) shows `urlBase: /app/radarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Radarr on `127.0.0.1:47878` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.

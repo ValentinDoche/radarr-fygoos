@@ -1,11 +1,57 @@
 #!/bin/bash
 # Delete Radarr's data (settings, database, backups) only if the user asked to.
 . "$(dirname "$0")/common"
+
+# Tell the user, but let the uninstall go on: what FygoOS does with an error
+# code here is not known.
+report() {
+  echo "$1"
+  [ -n "${TRIM_TEMP_LOGFILE:-}" ] && echo "$1" >> "$TRIM_TEMP_LOGFILE"
+  return 0
+}
+
+# Is this resolved path a folder of ours? $1: var or share.
+# RADARR_UNINSTALL_TEST_ROOT is for tests/integration.sh only. It moves the
+# accepted root from / to a folder in /tmp: <root>/vol* and <root>/var/apps are
+# accepted instead of /vol* and /var/apps, and nothing outside <root> is. Any
+# value that is not a resolved path in /tmp refuses everything.
+deletable() {
+  local p="$2" root="${RADARR_UNINSTALL_TEST_ROOT:-}"
+  if [ -n "$root" ]; then
+    case "$root" in /tmp/?*) ;; *) return 1 ;; esac
+    [ "$(readlink -f -- "$root")" = "$root" ] || return 1
+    case "$p" in "$root"/*) p="${p#"$root"}" ;; *) return 1 ;; esac
+  fi
+  case "$p" in /vol*/?*|/var/apps/?*) ;; *) return 1 ;; esac
+  case "$1:$p" in
+    share:*/Radarr|var:*/radarr|var:*/radarr/var) return 0 ;;
+  esac
+  return 1
+}
+
+# Empty a folder. The path is resolved first: find does not follow a symlink,
+# and the checks must apply to the folder that is really emptied.
+empty_dir() {
+  local real
+  real="$(readlink -f -- "$2")"
+  if [ -z "$real" ] || [ ! -d "$real" ] || ! deletable "$1" "$real"; then
+    report "Radarr data not deleted: '$2' (${real:-not found}) is not a Radarr data folder. Delete it in Files if you no longer need it."
+  elif ! find "$real" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; then
+    report "Some Radarr data could not be deleted in $real. Delete it in Files."
+  fi
+}
+
 if [ "${wizard_delete_data:-false}" = "true" ]; then
-  for d in "${TRIM_PKGVAR}" "$(data_dir)"; do
-    case "$d" in
-      /vol*|/var/apps/*) find "$d" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + ;;
-    esac
-  done
+  # data_dir only knows share paths without a final slash.
+  shares="${TRIM_DATA_SHARE_PATHS:-}"
+  shares="${shares//\/:/:}"
+  data="$(TRIM_DATA_SHARE_PATHS="${shares%/}" data_dir)"
+  empty_dir var "${TRIM_PKGVAR}"
+  # Without the shared folder, data_dir falls back to TRIM_PKGVAR.
+  if [ "$data" = "${TRIM_PKGVAR}" ]; then
+    report "Radarr shared folder not found: nothing was deleted there. If it still exists, delete it in Files."
+  else
+    empty_dir share "$data"
+  fi
 fi
 exit 0

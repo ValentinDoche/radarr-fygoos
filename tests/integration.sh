@@ -62,4 +62,83 @@ check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
 
+# ---- Uninstall: keep or delete the data --------------------------------------
+# uninstall_callback only deletes in /vol* and /var/apps. Here $U stands for /
+# (RADARR_UNINSTALL_TEST_ROOT), so nothing outside $U can be deleted.
+U="$W/uninstall"
+UVAR="$U/vol1/@appdata/radarr" USHARE="$U/vol1/@appshare/Radarr"
+uninstall_setup() { # fresh data folders, the links to them, a movie folder
+  case "$U" in /tmp/?*/uninstall) rm -rf "$U" ;; *) echo "FAIL not in /tmp: '$U'"; exit 1 ;; esac
+  mkdir -p "$UVAR" "$USHARE/Backups" "$U/vol1/Movies" "$U/home/Radarr" "$U/home/radarr" \
+    "$U/var/apps/radarr/shares" "$U/links" "$U/movies-link" "$U/bin"
+  touch "$UVAR/settings" "$USHARE/radarr.db" "$USHARE/.hidden" "$USHARE/Backups/b.zip" \
+    "$U/vol1/Movies/film.mkv" "$U/home/Radarr/film.mkv" "$U/home/radarr/file"
+  ln -s "$U/vol1/Movies" "$USHARE/movies"
+  ln -s "$UVAR" "$U/var/apps/radarr/var"
+  ln -s "$USHARE" "$U/var/apps/radarr/shares/Radarr"
+  ln -s "$U/vol1/Movies" "$U/movies-link/Radarr"
+  printf '#!/bin/sh\nexit 1\n' > "$U/bin/rm" && chmod 755 "$U/bin/rm"
+}
+uninstall() { # wizard value, TRIM_PKGVAR, share path, [VAR=value...]: exit code and number of messages
+  local r
+  env wizard_delete_data="$1" TRIM_PKGVAR="$2" TRIM_DATA_SHARE_PATHS="$3" TRIM_TEMP_LOGFILE="$U/err" \
+    RADARR_UNINSTALL_TEST_ROOT="$U" "${@:4}" bash "$W/pkg/cmd/uninstall_callback" >/dev/null 2>&1
+  r=$?
+  echo "$r $(cat "$U/err" 2>/dev/null | wc -l)"
+}
+no_share() { grep -c '^Radarr shared folder not found' "$U/err"; }
+left() { find "$1" -mindepth 1 | wc -l; } # 1 entry in $UVAR, 5 in $USHARE
+movies() { find "$U/vol1/Movies" "$U/home" -type f | wc -l; } # always 3
+
+for keep in false "" yes; do
+  uninstall_setup
+  check "uninstall, keep ('$keep')" "0 0" "$(uninstall "$keep" "$UVAR" "$USHARE")"
+  check "data kept" "1 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+done
+uninstall_setup
+check "uninstall, delete" "0 0" "$(uninstall true "$UVAR" "$USHARE")"
+check "data deleted, movies elsewhere kept" "0 0 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, delete through symlinks" "0 0" "$(uninstall true "$U/var/apps/radarr/var" "$U/var/apps/radarr/shares/Radarr")"
+check "data deleted, movies elsewhere kept" "0 0 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, share links to a movie folder" "0 1" "$(uninstall true "$UVAR" "$U/movies-link/Radarr")"
+check "movie folder kept" "0 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, paths outside /vol* and /var/apps" "0 2" "$(uninstall true "$U/home/radarr" "$U/home/Radarr")"
+check "nothing deleted" "1 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, empty TRIM_PKGVAR, no share" "0 2" "$(uninstall true "" "$U/none")"
+check "missing share reported" 1 "$(no_share)"
+check "nothing deleted" "1 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, wrong TRIM_PKGVAR, no share" "0 2" "$(uninstall true "$U/vol1" "$U/none")"
+check "missing share reported" 1 "$(no_share)"
+check "nothing deleted" "1 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, valid TRIM_PKGVAR, no share" "0 1" "$(uninstall true "$UVAR" "")"
+check "missing share reported" 1 "$(no_share)"
+check "only TRIM_PKGVAR emptied" "0 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+check "uninstall, share path with a final slash" "0 0" "$(uninstall true "$UVAR" "$USHARE/")"
+check "data deleted, movies elsewhere kept" "0 0 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+mkdir -p "$U/vol1/my apps" "$U/vol1/my shares"
+mv "$UVAR" "$U/vol1/my apps/radarr" && mv "$USHARE" "$U/vol1/my shares/Radarr"
+check "uninstall, paths with spaces" "0 0" "$(uninstall true "$U/vol1/my apps/radarr" "$U/vol1/my shares/Radarr")"
+check "data deleted, movies elsewhere kept" "0 0 3" "$(left "$U/vol1/my apps/radarr") $(left "$U/vol1/my shares/Radarr") $(movies)"
+uninstall_setup
+mkdir -p "$U/vol2/Radarr" && touch "$U/vol2/Radarr/file"
+check "uninstall, several share paths" "0 0" "$(uninstall true "$UVAR" "$U/vol1/Movies/:$USHARE/:$U/vol2/Radarr")"
+check "only the first /Radarr emptied" "0 0 1 3" "$(left "$UVAR") $(left "$USHARE") $(left "$U/vol2/Radarr") $(movies)"
+for root in "" / "$U/../uninstall" "$U/links"; do
+  uninstall_setup
+  check "uninstall, test root '${root#"$W"}' deletes nothing here" "0 2" \
+    "$(uninstall true "$UVAR" "$USHARE" RADARR_UNINSTALL_TEST_ROOT="$root")"
+  check "nothing deleted" "1 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+done
+uninstall_setup
+check "uninstall, failed deletion is reported" "0 2" "$(uninstall true "$UVAR" "$USHARE" PATH="$U/bin:$PATH")"
+# ---- End of uninstall --------------------------------------------------------
+
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; exit 1; fi
