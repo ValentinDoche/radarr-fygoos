@@ -4,7 +4,7 @@
 
 # Radarr for FygoOS
 
-[Radarr](https://radarr.video) finds the movies you want, downloads them and sorts them into your library. This package installs it on FygoOS (fnOS), without Docker.
+[Radarr](https://radarr.video) finds the movies you want with an indexer, sends them to a download client and sorts them into your library. This package installs it on FygoOS (fnOS), without Docker.
 
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
@@ -26,9 +26,14 @@
 
 You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
 
+Radarr does not download anything by itself. You also need:
+
+- a download client, for example [qBittorrent](https://github.com/ValentinDoche/qbittorrent-fygoos);
+- at least one indexer, a site where Radarr searches for movies. [Prowlarr](https://github.com/ValentinDoche/prowlarr-fygoos) manages your indexers in one place.
+
 1. Download `radarr.fpk` from the [latest release](../../releases/latest).
-2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
-3. In **App Settings**, give Radarr access to your movie library and download folders.
+2. In FygoOS, open **App Center → Manual Install** and pick the file. FygoOS shows a warning because the package is not signed. The form then asks for **External access** and **Port**: keep the defaults.
+3. In **System Settings → Apps → Radarr → Accessible files**, give Radarr access to your movie library and download folders.
 4. Open **Radarr** from the desktop and set up a login.
 
 <table>
@@ -46,7 +51,7 @@ You need **FygoOS 1.2.1010 or later** (System Settings → Device Information sh
 
 After the install, only FygoOS administrators can open Radarr, from the desktop. Nothing is open on your network.
 
-To open it from other devices, turn on **External access** in **App Settings → Settings → Edit**. Then go to `http://<NAS IP>:7878`, for example `http://192.168.1.20:7878`, and sign in to Radarr.
+To open it from other devices, turn on **External access** in **System Settings → Apps → Radarr → Settings → Edit**. Then go to `http://<NAS IP>:7878`, for example `http://192.168.1.20:7878`, and sign in to Radarr.
 
 | | External access off | External access on |
 |---|---|---|
@@ -67,7 +72,7 @@ To open it from other devices, turn on **External access** in **App Settings →
 
 ### Other settings
 
-You find these in **App Settings → Settings → Edit** too:
+You find these in **System Settings → Apps → Radarr → Settings → Edit** too:
 
 - **Port**: 7878 by default. Change it if another app already uses it.
 - **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
