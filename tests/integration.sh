@@ -6,8 +6,9 @@
 set -u
 APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302" # 302: Radarr login redirect
 PKG="${1:-dist/radarr.fpk}"
+PORT2=17879 BUSY=17880 # another port to switch to, a port taken by another program
 W="$(mktemp -d)"
-fails=0
+fails=0 other=""
 
 check() { # name, expected (regex), actual
   if [[ "$3" =~ ^($2)$ ]]; then echo "ok   $1 ($3)"; else echo "FAIL $1: got '$3', want '$2'"; fails=$((fails + 1)); fi
@@ -15,7 +16,8 @@ check() { # name, expected (regex), actual
 code() { curl -s -m 5 -o /dev/null -w '%{http_code}' "$@"; }
 sock() { code --unix-socket "$W/app/app.sock" "$@"; }
 dump() { echo "--- error file"; cat "$W/err" 2>/dev/null; echo "--- logs"; tail -n 30 "$W"/var/*.log "$W"/var/*.out 2>/dev/null; }
-cleanup() { bash "$W/pkg/cmd/main" stop >/dev/null 2>&1; rm -rf "$W"; }
+other_stop() { [ -z "$other" ] || { kill "$other"; wait "$other"; other=""; } 2>/dev/null; }
+cleanup() { bash "$W/pkg/cmd/main" stop >/dev/null 2>&1; other_stop; rm -rf "$W"; }
 trap cleanup EXIT
 
 mkdir -p "$W/pkg" "$W/app" "$W/var"
@@ -27,7 +29,24 @@ if [ -n "$SHARE" ]; then
 fi
 lan="$(hostname -I | awk '{print $1}')"
 cmd() { bash "$W/pkg/cmd/$1" "${@:2}" >/dev/null 2>&1; echo $?; }
+saved() { tr '\n' ' ' < "$W/var/settings"; }
+entry() { grep -oE '"(type|port)": "[^"]*"' "$W/app/ui/config" | tr -d '"' | tr '\n' ' '; }
+wait_code() { # url: its HTTP code once it answers, 000 after 15 s
+  local c
+  for _ in {1..15}; do c="$(code "$1")"; [ "$c" = 000 ] || break; sleep 1; done
+  echo "$c"
+}
+# Another program that listens on a port: a copy of the gateway, which is not
+# our gateway for the scripts (they compare the path of the binary).
+other_start() { # port
+  cp "$(. "$W/pkg/cmd/common"; gateway_bin)" "$W/other"
+  printf 'port_access=false\nport=%s\n' "$1" > "$W/other.settings"
+  "$W/other" -socket "$W/other.sock" -prefix /other -target 127.0.0.1:9 -settings "$W/other.settings" >/dev/null 2>&1 &
+  other=$!
+  check "another program listens on $1" 502 "$(wait_code "http://127.0.0.1:$1/other/")"
+}
 
+cp "$W/app/ui/config" "$W/entry.package"
 check "no CRLF in cmd/*" 0 "$(grep -l $'\r' "$W"/pkg/cmd/* | wc -l)"
 check "cmd/main is executable" yes "$([ -x "$W/pkg/cmd/main" ] && echo yes || echo no)"
 
@@ -110,9 +129,63 @@ check "symlinked settings refused" 1 "$(wizard_port=$PORT cmd config_callback)"
 check "symlink target untouched" keep "$(cat "$W/target")"
 rm -f "$W/var/settings" && mv "$W/settings.bak" "$W/var/settings"
 
+# --- Refused ports: the reason is given, nothing is saved.
+other_start "$BUSY"
+before="$(saved)"
+refused() { # port, error message
+  check "port '$1' refused" 1 "$(wizard_port="$1" wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+  check "port '$1': reason" "$2" "$(cat "$W/err")"
+  check "port '$1': settings kept" "$before" "$(saved)"
+  rm -f "$W/err"
+}
+refused "$BUSY" "Port $BUSY is already used on the NAS\\..*"
+refused 47878 "Port 47878 is used internally by Radarr\\..*"
+for p in 1023 65536 80a; do refused "$p" "The port must be a number between 1024 and 65535\\."; done
+other_stop
+
+# --- Another port: the gateway follows without a restart.
+gpid="$(cat "$W/var/gateway.pid")"
+check "port change" 0 "$(wizard_port=$PORT2 wizard_port_access=false cmd config_callback)"
+check "port change: the new port answers" "$OK" "$(wait_code "http://127.0.0.1:$PORT2$PREFIX/")"
+check "port change: the old port is closed" 000 "$(code "http://127.0.0.1:$PORT$PREFIX/")"
+check "port change: LAN still blocked" 000 "$(code "http://$lan:$PORT2$PREFIX/")"
+check "port change: same gateway" "$gpid" "$(cat "$W/var/gateway.pid")"
+
 check stop 0 "$(cmd main stop)"
 check "status after stop" 3 "$(cmd main status)"
 check "socket removed" no "$([ -e "$W/app/app.sock" ] && echo yes || echo no)"
+
+# --- Radarr's internal port taken by another program, PID files left from before
+# a restart of the NAS that now belong to another program.
+other_start 47878
+check "internal port taken: start fails" 1 "$(cmd main start)"
+check "internal port taken: reason" "Port 47878 is taken by another app.*" "$(cat "$W/err")"
+check "internal port taken: nothing started" no "$([ -e "$W/var/radarr.pid" ] || [ -e "$W/var/gateway.pid" ] && echo yes || echo no)"
+rm -f "$W/err"
+echo "$other" | tee "$W/var/radarr.pid" > "$W/var/gateway.pid"
+check "PID of another program: status" 3 "$(cmd main status)"
+check "PID of another program: stop" 0 "$(cmd main stop)"
+check "PID of another program: left alone" yes "$(kill -0 "$other" 2>/dev/null && echo yes || echo no)"
+other_stop
+
+# --- Upgrade: the new package brings its own desktop entry.
+check "tab mode saved" 0 "$(wizard_port=$PORT2 wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+cp "$W/app/ui/config" "$W/entry.tab"
+cp "$W/entry.package" "$W/app/ui/config"
+check "upgrade, External access on" 0 "$(cmd upgrade_callback)"
+check "upgrade: the entry is a tab again" "type: url port: $PORT2 " "$(entry)"
+printf 'port_access=false\nport=%s\nopen_mode=tab\n' "$PORT2" > "$W/var/settings"
+cp "$W/entry.package" "$W/app/ui/config"
+check "upgrade, External access off" 0 "$(cmd upgrade_callback)"
+check "upgrade: the entry stays a window" "type: iframe " "$(entry)"
+# From a tab entry, to see that it is really rewritten.
+cp "$W/entry.tab" "$W/app/ui/config"
+check "upgrade, External access off, tab entry" 0 "$(cmd upgrade_callback)"
+check "upgrade: the entry becomes a window" "type: iframe " "$(entry)"
+rm -f "$W/var/settings"
+cp "$W/entry.package" "$W/app/ui/config"
+check "upgrade, no settings" 0 "$(cmd upgrade_callback)"
+check "upgrade: the package's entry is kept" same "$(cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed)"
 
 # ---- Uninstall: keep or delete the data --------------------------------------
 # uninstall_callback only deletes in /vol* and /var/apps. Here $U stands for /

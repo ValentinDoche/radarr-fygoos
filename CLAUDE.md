@@ -62,6 +62,7 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 
 - `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging: `MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/radarr-fygoos -- bash tests/integration.sh`. CI runs it too.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
+- Covered: install, slow start, dead process, replaced binaries, internal port taken, stale PID files, socket, port, External access, port change, refused ports, desktop entry (settings and upgrade), uninstall. "Another program" on a port is a copy of the gateway (`other_start`), so the tests need no extra tool.
 - Uninstall cases: `RADARR_UNINSTALL_TEST_ROOT` (tests only) moves the root `uninstall_callback` accepts from `/` to a folder in `/tmp`: `<root>/vol*` and `<root>/var/apps` replace `/vol*` and `/var/apps`, nothing outside `<root>` can be deleted, an invalid value refuses everything.
 - Manual checks: `/app/radarr/api/v3/system/status` (API key from `config.xml`) shows `urlBase: /app/radarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Radarr on `127.0.0.1:47878` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
