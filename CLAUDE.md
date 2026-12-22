@@ -7,12 +7,14 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
 - Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/radarr.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
+- Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
+- gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
 
 ## Manifest
 
-- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.1.2-2`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
+- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.1.2-3`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
 - `maintainer=Radarr`, `maintainer_url=https://radarr.video`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, ARM64 + x86-64 runtimes).
 - `desc`: one sentence. No reverse proxy note (no special settings needed). No category.
@@ -26,7 +28,7 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 ## Access: socket, port, External access, Window / New tab
 
 - Radarr listens on `127.0.0.1:47878` with URL base `/app/radarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.1.3) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 7878): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
-- Gateway flags: `-theme`, `-csp enforce`, `-unavailable "Radarr is starting, try again in a few seconds."`.
+- Gateway flags: `-theme`, `-host-from-origin` (FygoOS drops its port from `Host`, and the login redirect would lose it), `-csp enforce`, `-unavailable "Radarr is starting, try again in a few seconds."`.
 - `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 47878, free unless already held by our gateway.
 - `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/radarr`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/app/radarr/"`. `upgrade_callback` calls it again.
 - `safe_write` for every file the scripts write (temp file + `mv -f`, refuses symlinks).
@@ -66,7 +68,7 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 
 ## README
 
-Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` named `install`, `app-center`, `settings`, `settings-general` or `window-idle` are renewed by each release; the others are provided by the user. Sections: Features, Install, Who can open Radarr, Updates, For developers (Build, How it works), Credits.
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Every image in `docs/screenshots/` is taken on FygoOS and renewed by each release (`hero` is the app window on `background.png`, the bare FygoOS desktop); a missing one blocks the release. Sections: Features, Install, Who can open Radarr, Updates, For developers (Build, How it works), Credits.
 
 ## Project specifics
 
