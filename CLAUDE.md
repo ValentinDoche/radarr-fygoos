@@ -6,13 +6,13 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` and publishes `dist/radarr.fpk` only if everything passes (see `../CLAUDE.md`). Before the user's test on nas01, tag `v<version>-PREVIEW`: CI builds with `PREVIEW=1` (System → Status shows `7.1.2.11103 (7.1.2-1-PREVIEW)`) and publishes `radarr-<version>-PREVIEW.fpk` as a pre-release.
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of openspeedtest-fygoos) and publishes `dist/radarr.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
 - `.gitignore`: `dist/`, `.cache/`, `.build/` (staging), `*.fpk`.
 
 ## Manifest
 
-- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.1.2-1`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
+- `appname=radarr`, `version=<Radarr x.y.z>-<r>` (currently `7.1.2-2`). Radarr's version has four parts: the full one is `RADARR_VERSION` in `build.sh`, which checks they match.
 - `maintainer=Radarr`, `maintainer_url=https://radarr.video`, `distributor=ValentinD`.
 - `checkport=false`, no `service_port`, `ctl_stop=true`, `platform=all` (one package, ARM64 + x86-64 runtimes).
 - `desc`: one sentence. No reverse proxy note (no special settings needed). No category.
@@ -34,6 +34,8 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 
 ## Forms
 
+- No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
+- A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: short `tips`, switch `wizard_port_access`, text `wizard_port`.
 - `wizard/config`: `wizard_port` ("Other apps on the NAS can use Radarr's API at http://127.0.0.1:<port>."), switch `wizard_port_access` ("Lets other devices reach Radarr on this port."), radio `wizard_open_mode` "Desktop icon opens".
 - `wizard/uninstall`: keep / delete data.
@@ -60,11 +62,11 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 - Manual checks: `/app/radarr/api/v3/system/status` (API key from `config.xml`) shows `urlBase: /app/radarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Radarr on `127.0.0.1:47878` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.
 - `curl -m 5` everywhere; `pkill -x`, never `pkill -f` with a pattern contained in the command. Clean up processes you start.
-- Final test on nas01 by the user before a release.
+- CI tests on FygoOS in an x86-64 VM: install on 1.2.1010 (`os_min_version`), then on the latest FygoOS a new install, the upgrade from the previous release, the window, the port, External access. Screens: artifact `fygoos-screens`.
 
 ## README
 
-Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` are provided by the user (rename the file when a screenshot changes). Sections: Features, Install, Who can open Radarr, Updates, For developers (Build, How it works), Credits.
+Written for the person who installs the app: plain words, one idea per point, what they see and do first, technical details only under "For developers". Icon, title, one paragraph, release badge only. Screenshots in `docs/screenshots/` named `install`, `app-center`, `settings`, `settings-general` or `window-idle` are renewed by each release; the others are provided by the user. Sections: Features, Install, Who can open Radarr, Updates, For developers (Build, How it works), Credits.
 
 ## Project specifics
 
@@ -75,4 +77,4 @@ Written for the person who installs the app: plain words, one idea per point, wh
 - **ICU required**: Radarr cannot create its database in .NET's invariant globalization mode (`CultureNotFoundException`), so `cmd/main` fails with a clear message if `libicuuc.so.*` is missing (checked with `compgen -G`).
 - **CSP**: `-csp enforce` without `-csp-extra`; no violation on the main pages and the header search in report mode. Radarr's search worker is a same-origin file (`7-*.js`), allowed by `script-src 'self'` (no blob worker, unlike Sonarr).
 - **API v3**, like Sonarr. Radarr asks for an authentication method on first launch; its `AllowedHosts` setting, if filled, must include every host used (FygoOS host for the window, `127.0.0.1` for the other apps).
-- **Update procedure**: set `RADARR_VERSION` in `build.sh` and `version=<first three parts>-1`, build (downloads and verifies), test in WSL, user test on nas01, release.
+- **Update procedure**: set `RADARR_VERSION` in `build.sh` and `version=<first three parts>-1`, build (downloads and verifies), test in WSL, push the tag.

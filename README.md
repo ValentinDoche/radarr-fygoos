@@ -6,7 +6,7 @@
 
 [Radarr](https://radarr.video) finds the movies you want, downloads them and sorts them into your library. This package installs it on FygoOS (fnOS), without Docker.
 
-[![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?include_prereleases&label=release)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?label=release)](../../releases/latest)
 
 <img src="docs/screenshots/hero.png" width="860" alt="Radarr running in a FygoOS window">
 
@@ -22,6 +22,8 @@
 - Keeps its data in a `Radarr` shared folder, visible in Files.
 
 ## Install
+
+You need **FygoOS 1.2.1010 or later** (System Settings → Device Information shows your version).
 
 1. Download `radarr.fpk` from the [latest release](../../releases/latest).
 2. In FygoOS, open **App Center → Manual install** and pick the file. FygoOS shows a warning because the package is not signed.
