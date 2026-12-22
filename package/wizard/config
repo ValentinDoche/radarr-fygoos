@@ -6,7 +6,7 @@
         "type": "text",
         "field": "wizard_port",
         "label": "Port",
-        "helpText": "Other apps on the NAS can use Radarr's API at http://127.0.0.1:<port>.",
+        "helpText": "Prowlarr and other apps on the NAS use this port, for example http://127.0.0.1:7878.",
         "initValue": "7878",
         "rules": [
           { "required": true, "message": "Enter a port" },
@@ -20,7 +20,7 @@
         "type": "switch",
         "field": "wizard_port_access",
         "label": "External access",
-        "helpText": "Lets other devices reach Radarr on this port."
+        "helpText": "Lets other devices on your network open Radarr at the NAS address followed by this port."
       },
       {
         "type": "radio",
