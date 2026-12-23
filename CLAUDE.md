@@ -1,13 +1,13 @@
 # radarr-fygoos
 
-Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/radarr-fygoos, branch `main`. Follows the common package base (`../CLAUDE.md`), restated here with this project's values.
+Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/ValentinDoche/radarr-fygoos, branch `main`.
 
 ## Conventions
 
 - Issues written by Claude (open, comment, close, reopen) go through `.github/workflows/issue.yml`, so that they come from `github-actions[bot]` and not from the owner: `gh workflow run issue.yml -f action=open -f app=<app> -f agent=<agent> -f title="..." -F body=@text.md`, or `-f action=comment|close|reopen -f number=N`. Each message starts with who writes it, "Claude · <app> · <agent>": `app` is the repo the conversation works on (not the one of the issue), `agent` is `Lead` for the conversation itself, or the subagent whose opinion it is (`Dev 1` to `Dev 4`, `QC 1`, `QC 2`, `Designer 1`, `Designer 2`), the same name for the whole issue. Never `gh issue create`, `comment` or `close` with the owner's account.
 - English everywhere (code, commits, README, package texts). One commit per feature. No Co-Authored-By or other attribution line.
 - LF line endings (scripts in CRLF break on the NAS). On Windows, Python writes with `newline='\n'`, `encoding='utf-8'`.
-- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of ci-fygoos) and publishes `dist/radarr.fpk` only if everything passes (see `../CLAUDE.md`). No previews: a version goes straight to a release.
+- Downloads of upstream releases need no confirmation. Push only when asked. Releases only through CI: push tag `v<manifest version>`; `.github/workflows/release.yml` lints, builds, runs `tests/integration.sh` (x86-64 and ARM64), installs and upgrades the package on a real FygoOS (`fygoos-test.yml` of ci-fygoos) and publishes `dist/radarr.fpk` only if everything passes. No previews: a version goes straight to a release.
 - Release notes: a `## <version>` section on top of `CHANGELOG.md`, published as is; a missing or malformed one stops the release. First line: the upstream version with a link to its release notes. Then `### Features`, `### Fixes`, `### Core` (upstream app update, gateway-fygoos) and `### CI/CD` (only when the build, test or release process changes, not the tests a version went through), in this order, only those with entries. One change per line, short and professional, ending with a link to the commit that makes it: `- Change. ([abc1234](https://github.com/<owner>/<repo>/commit/abc1234))`. List what changed since the last release, never a loose paragraph. `changelog` in the manifest (shown in the App Center): the same Features, Fixes and Core in one line.
 - gateway-fygoos is pinned in `src/go.mod`, like a `package.json`. `check-upstream.yml` (every 8 h) bumps it on `main` when gateway-fygoos has a new minor or patch tag: it ships with the next version of the app, no release for the gateway alone. Exception: a security version (a line `Security: ...` in the tag message) bumps the package revision, tags and releases by itself, tests included. A major version opens an issue. A failed release opens an issue.
 - Never change the gateway-fygoos sources from here; report what the gateway lacks.
@@ -54,14 +54,14 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 ## Build
 
 ```bash
-FNPACK=/d/Projects/NAS/fpk/tools/fnpack.exe bash build.sh
+FNPACK=/path/to/fnpack.exe bash build.sh
 ```
 
 Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 for `cmd/*` and `bin/`, 0644 otherwise, strips CRLF from `cmd/*`.
 
 ## Tests
 
-- `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging: `MSYS_NO_PATHCONV=1 wsl -d Debian --cd /mnt/d/Projects/NAS/fpk/radarr-fygoos -- bash tests/integration.sh`. CI runs it too.
+- `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging, from the repo folder: `wsl -d Debian -- bash tests/integration.sh`. CI runs it too.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
 - Covered: install, slow start, dead process, replaced binaries, internal port taken, stale PID files, socket, port, External access, port change, refused ports, desktop entry (settings and upgrade), uninstall. "Another program" on a port is a copy of the gateway (`other_start`), so the tests need no extra tool.
 - Uninstall cases: `RADARR_UNINSTALL_TEST_ROOT` (tests only) moves the root `uninstall_callback` accepts from `/` to a folder in `/tmp`: `<root>/vol*` and `<root>/var/apps` replace `/vol*` and `/var/apps`, nothing outside `<root>` can be deleted, an invalid value refuses everything.
