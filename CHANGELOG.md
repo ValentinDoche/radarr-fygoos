@@ -1,5 +1,31 @@
 # Changelog
 
+## 7.1.2-4
+
+Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).
+
+### Fixes
+
+- Uninstalling with "Delete it" also empties a data folder that sits behind a link, and says so when it deletes nothing. ([40d56b4](https://github.com/ValentinDoche/radarr-fygoos/commit/40d56b4))
+- The uninstall form says that deleting empties the Radarr shared folder, movies included. ([be26f9f](https://github.com/ValentinDoche/radarr-fygoos/commit/be26f9f))
+- Radarr starts even when it needs more than a minute: the window shows a waiting page until it answers. ([e762799](https://github.com/ValentinDoche/radarr-fygoos/commit/e762799))
+- After an update, a Radarr still running from the old version is stopped and started again. ([e762799](https://github.com/ValentinDoche/radarr-fygoos/commit/e762799))
+- The waiting page and the start errors say what to do next. ([a539270](https://github.com/ValentinDoche/radarr-fygoos/commit/a539270))
+- The saved port is kept when the settings form does not send one. ([08d5cec](https://github.com/ValentinDoche/radarr-fygoos/commit/08d5cec))
+- Install form: shorter tips and a help text under each field. ([c78f78b](https://github.com/ValentinDoche/radarr-fygoos/commit/c78f78b))
+- Settings form: "New browser tab" says it needs External access, and the port comes with an example address. ([0ec63c7](https://github.com/ValentinDoche/radarr-fygoos/commit/0ec63c7))
+- Radarr's update notice points to the releases page and says to install the new .fpk. ([9858e5d](https://github.com/ValentinDoche/radarr-fygoos/commit/9858e5d))
+
+### Core
+
+- gateway-fygoos v1.2.1, a security update: GET and HEAD requests that carry a body are refused. ([936fdb2](https://github.com/ValentinDoche/radarr-fygoos/commit/936fdb2))
+
+### CI/CD
+
+- The FygoOS test and the gateway update come from ci-fygoos. ([2c6ef87](https://github.com/ValentinDoche/radarr-fygoos/commit/2c6ef87))
+- The test suite covers uninstalling, a slow start, a port change, refused ports and the desktop entry after an upgrade. ([ba1145e](https://github.com/ValentinDoche/radarr-fygoos/commit/ba1145e))
+- Scripts keep LF line endings in every checkout. ([3459642](https://github.com/ValentinDoche/radarr-fygoos/commit/3459642))
+
 ## 7.1.2-3
 
 Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).

@@ -1,5 +1,5 @@
 appname=radarr
-version=7.1.2-3
+version=7.1.2-4
 display_name=Radarr
 desc=<p>Movie collection manager: finds the movies you want, grabs them and sorts them into your library.</p><p><br><a href="https://github.com/ValentinDoche/radarr-fygoos">Package repository</a></p>
 source=thirdparty
@@ -13,4 +13,4 @@ desktop_applaunchname=radarr.main
 checkport=false
 ctl_stop=true
 disable_authorization_path=false
-changelog=Radarr 7.1.2.11103. Fixes: Installation on FygoOS 1.2.1010, which refused the package. External access is shown as off in the install form when it is off. The login page opens in the FygoOS window when FygoOS is reached through another port.
+changelog=Radarr 7.1.2.11103. Fixes: Uninstalling with "Delete it" also empties a data folder that sits behind a link, and says so when it deletes nothing. The uninstall form says that deleting empties the Radarr shared folder, movies included. Radarr starts even when it needs more than a minute: the window shows a waiting page until it answers. After an update, a Radarr still running from the old version is stopped and started again. The waiting page and the start errors say what to do next. The saved port is kept when the settings form does not send one. Install form: shorter tips and a help text under each field. Settings form: "New browser tab" says it needs External access, and the port comes with an example address. Radarr's update notice points to the releases page and says to install the new .fpk. Core: gateway-fygoos v1.2.1, a security update: GET and HEAD requests that carry a body are refused.
