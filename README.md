@@ -12,7 +12,7 @@
 [![Release](https://img.shields.io/github/v/release/ValentinDoche/radarr-fygoos?label=release)](../../releases/latest)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support_me-2EA44F?logo=kofi&logoColor=white)](https://ko-fi.com/valentindoche/donate)
 
-<img src="docs/screenshots/hero-7.1.2-3.png" width="860" alt="Radarr running in a FygoOS window">
+<img src="docs/screenshots/hero-7.1.2-4.png" width="860" alt="Radarr running in a FygoOS window">
 
 </div>
 
@@ -41,8 +41,8 @@ Radarr does not download anything by itself. You also need:
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/install-7.1.2-3.png" alt="Install form"></td>
-    <td width="50%"><img src="docs/screenshots/app-center-7.1.2-3.png" alt="Radarr in the App Center"></td>
+    <td width="50%"><img src="docs/screenshots/install-7.1.2-4.png" alt="Install form"></td>
+    <td width="50%"><img src="docs/screenshots/app-center-7.1.2-4.png" alt="Radarr in the App Center"></td>
   </tr>
   <tr>
     <td align="center"><sub>Install form</sub></td>
@@ -64,8 +64,8 @@ To open it from other devices, turn on **External access** in **System Settings 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/settings-7.1.2-3.png" alt="External access and port"></td>
-    <td width="50%"><img src="docs/screenshots/settings-general-7.1.2-3.png" alt="Address in FygoOS, no port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-7.1.2-4.png" alt="External access and port"></td>
+    <td width="50%"><img src="docs/screenshots/settings-general-7.1.2-4.png" alt="Address in FygoOS, no port"></td>
   </tr>
   <tr>
     <td align="center"><sub>External access and port</sub></td>
