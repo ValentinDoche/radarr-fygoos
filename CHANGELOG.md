@@ -1,5 +1,14 @@
 # Changelog
 
+## 7.1.2-5
+
+Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).
+
+### Fixes
+
+- Radarr no longer starts on an empty database when its shared folder is missing: the start is refused with a message that says what to check. ([3f09358](https://github.com/ValentinDoche/radarr-fygoos/commit/3f09358))
+- A shared folder path that ends with a slash is recognised at start. ([3f09358](https://github.com/ValentinDoche/radarr-fygoos/commit/3f09358))
+
 ## 7.1.2-4
 
 Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).
