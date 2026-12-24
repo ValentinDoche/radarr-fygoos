@@ -47,8 +47,14 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 
 ## Data
 
-- Shared folder `Radarr` (`config/resource` `data-share`, rw for `radarr`): `config.xml`, `radarr.db`, logs, backups, MediaCover. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`, falls back to `TRIM_PKGVAR`.
-- `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `radarr.out`.
+- Shared folder `Radarr` (`config/resource` `data-share`, rw for `radarr`): `config.xml`, `radarr.db`, logs, backups, MediaCover. `data_dir` splits `TRIM_DATA_SHARE_PATHS` with `IFS=: read -ra`, strips a final `/`, falls back to `TRIM_PKGVAR`. It only finds the folder: `main start` decides whether Radarr may run there.
+- Share missing: `main start` refuses, stops a gateway left alone and creates nothing, so that a lost disk never gives an empty or old Radarr. It starts in `TRIM_PKGVAR` only if Radarr's data is there (`has_data`) and Radarr has not run on the share (`used_share`). A Radarr already running is left alone.
+- `has_data`: `radarr.db`, or a `config.xml` with `PostgresHost` or `PostgresMainDbConnectionString` filled in (what Radarr's `ConnectionStringFactory` looks at). `config.xml` alone is not data: a failed start leaves one.
+- `used_share`: the marker `${TRIM_PKGVAR}/data-in-share`, written by each `main start` on the share (a failed write does not block it, a broken link counts as a marker). Without marker (versions up to 7.1.2-4): the last `Data directory is being overridden to [...]` line of `radarr.out` names a `/Radarr` folder. That is a log text of Radarr: the tests check that it is still there.
+- Known limit of `used_share` without marker: if 7.1.2-4 or older already ran in `TRIM_PKGVAR` after the share was lost, that is the last line, and the new version starts there too, on that new database.
+- Known limit: a `]` in the path of the share cuts the folder read from `radarr.out`, so that line is not recognised.
+- Share present: used, except when Radarr has not run on it, `TRIM_PKGVAR` has data and the share has none (an install that has always lived in `TRIM_PKGVAR`): it stays there, without marker. A share that is present but empty otherwise starts as a new install, on purpose.
+- `TRIM_PKGVAR`: `settings`, PID files, `gateway.log`, `radarr.out`, the marker.
 - `uninstall_callback` (choice "Delete it" only) empties `TRIM_PKGVAR` and the share. Paths are resolved with `readlink -f`, then must be in `/vol*` or `/var/apps` and end in `/Radarr` (share) or `/radarr`, `/radarr/var` (`TRIM_PKGVAR`). A refusal, a failure or a shared folder that is not found writes a message and still exits 0: the effect of an error code on FygoOS is not known.
 - `disable_authorization_path=false`: Radarr reads and writes the user's movie and download folders (access granted in App Settings, like Sonarr).
 
@@ -64,7 +70,7 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 
 - `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging, from the repo folder: `wsl -d Debian -- bash tests/integration.sh`. CI runs it too.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
-- Covered: install, slow start, dead process, replaced binaries, internal port taken, stale PID files, socket, port, External access, port change, refused ports, desktop entry (settings and upgrade), uninstall. "Another program" on a port is a copy of the gateway (`other_start`), so the tests need no extra tool.
+- Covered: install, slow start, dead process, missing shared folder (with the fake Radarr), replaced binaries, internal port taken, stale PID files, socket, port, External access, port change, refused ports, desktop entry (settings and upgrade), uninstall. "Another program" on a port is a copy of the gateway (`other_start`), so the tests need no extra tool.
 - Uninstall cases: `RADARR_UNINSTALL_TEST_ROOT` (tests only) moves the root `uninstall_callback` accepts from `/` to a folder in `/tmp`: `<root>/vol*` and `<root>/var/apps` replace `/vol*` and `/var/apps`, nothing outside `<root>` can be deleted, an invalid value refuses everything.
 - Manual checks: `/app/radarr/api/v3/system/status` (API key from `config.xml`) shows `urlBase: /app/radarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Radarr on `127.0.0.1:47878` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.

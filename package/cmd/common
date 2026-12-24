@@ -37,15 +37,45 @@ pid_of() {
 }
 
 # Radarr's data (config, database, backups, logs) lives in the "Radarr" shared
-# folder, visible in Files. Falls back to TRIM_PKGVAR if the share is missing.
+# folder, visible in Files. Falls back to TRIM_PKGVAR if the share is missing:
+# "main start" then decides whether Radarr may run there.
 data_dir() {
   local d shares=()
   IFS=: read -ra shares <<< "${TRIM_DATA_SHARE_PATHS:-}"
   for d in "${shares[@]}" \
     "/var/apps/${TRIM_APPNAME:-radarr}/shares/Radarr" "/var/apps/${TRIM_APPNAME:-radarr}/share/Radarr"; do
+    d="${d%/}"
     case "$d" in */Radarr) [ -d "$d" ] && { echo "$d"; return; } ;; esac
   done
   echo "${TRIM_PKGVAR}"
+}
+
+# Left by "main start" when Radarr runs on the shared folder. A broken link in its
+# place counts too.
+SHARE_MARKER="${TRIM_PKGVAR}/data-in-share"
+
+# Has Radarr already run on the shared folder? Versions up to 7.1.2-4 left no
+# marker: without one, look at the last data folder that Radarr named in its output.
+used_share() {
+  [ -e "$SHARE_MARKER" ] || [ -L "$SHARE_MARKER" ] && return 0
+  [ -f "${TRIM_PKGVAR}/radarr.out" ] || return 1
+  # Without null bytes: sed takes very long on a line full of them.
+  case "$(LC_ALL=C tr -d '\0' < "${TRIM_PKGVAR}/radarr.out" \
+    | LC_ALL=C sed -n 's/.*Data directory is being overridden to \[\([^]]*\)\].*/\1/p' | tail -n 1)" in
+    */Radarr|*/Radarr/) return 0 ;;
+  esac
+  return 1
+}
+
+# Does this folder hold Radarr's data: its database, or the settings of a
+# PostgreSQL one? config.xml alone proves nothing, a failed start leaves one.
+has_data() {
+  [ -f "$1/radarr.db" ] && return 0
+  [ -f "$1/config.xml" ] || return 1
+  # On one line and without its comments.
+  LC_ALL=C tr '\r\n' '  ' < "$1/config.xml" 2>/dev/null \
+    | LC_ALL=C sed 's/<!--/\x01/g; s/-->/\x02/g; s/\x01[^\x02]*\x02//g' \
+    | LC_ALL=C grep -aqE '<(PostgresHost|PostgresMainDbConnectionString)>[[:space:]]*[^<[:space:]][^<]*</\1>'
 }
 
 # Write stdin to a file through a temporary file in the same folder, then

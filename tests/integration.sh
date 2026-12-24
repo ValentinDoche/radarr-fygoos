@@ -57,10 +57,11 @@ bin="$(. "$W/pkg/cmd/common"; radarr_bin)"
 mv "$bin" "$W/Radarr.real"
 # Alive but never listening: a copy of bash that takes the place of the script,
 # so that /proc/<pid>/exe is the path of Radarr's binary. Not a copy of sleep: a
-# multi-call coreutils picks the tool from the file name.
+# multi-call coreutils picks the tool from the file name. It keeps its arguments,
+# so that /proc/<pid>/cmdline shows the data folder.
 cat > "$W/Radarr.slow" <<'SH'
 #!/bin/bash
-cp "$BASH" "$0.new" && mv -f "$0.new" "$0" && exec "$0" -c 'for _ in {1..300}; do sleep 1; done'
+cp "$BASH" "$0.new" && mv -f "$0.new" "$0" && exec "$0" -c 'for _ in {1..300}; do sleep 1; done' "$0" "$@"
 SH
 chmod 755 "$W/Radarr.slow"
 cp -p "$W/Radarr.slow" "$bin"
@@ -97,6 +98,91 @@ check "dead process: start fails" 1 "$(RADARR_START_WAIT=3 cmd main start)"
 check "dead process: error message" 1 "$(grep -F "$W/share/$SHARE/logs/radarr.txt" "$W/err" | grep -cF "$W/var/radarr.out")"
 check "dead process: no gateway" no "$([ -e "$W/var/gateway.pid" ] && echo yes || echo no)"
 check "dead process: status" 3 "$(cmd main status)"
+
+# --- Shared folder missing: no start on an empty or old database, unless Radarr's
+# data has always been in the app's own folder. $V is a TRIM_PKGVAR for these checks.
+V="$W/var2" MISSING="$W/none/$SHARE" S="$W/share2/$SHARE"
+MSG='The Radarr shared folder is missing or cannot be opened. Check that its disk or volume is back and that the folder is still named "Radarr", then start Radarr again. If the folder is gone for good, uninstall Radarr with "Delete it" and install it again.'
+on() { TRIM_PKGVAR="$V" TRIM_DATA_SHARE_PATHS="$1" RADARR_START_WAIT=2 cmd main "$2"; } # share path, action
+seed() { cp -p "$W/Radarr.slow" "$bin.new" && mv -f "$bin.new" "$bin"; } # the fake turns into bash when it runs
+fresh() { # stop, then an empty shared folder and an app folder with the settings only
+  on "$S" stop >/dev/null
+  rm -rf "$V" "$W/share2" "$W/err" && mkdir -p "$V" "$S" && cp "$W/var/settings" "$V/"
+  seed
+}
+ran_on() { printf '[Info] AppFolderInfo: Data directory is being overridden to [%s] \n' "$@" >> "$V/radarr.out"; }
+running() { # programs running from the test folder
+  local e n=0
+  for e in /proc/[0-9]*/exe; do [[ "$(readlink "$e" 2>/dev/null)" == "$W"/app/* ]] && n=$((n + 1)); done
+  echo "$n"
+}
+data_arg() { tr '\0' '\n' 2>/dev/null < "/proc/$(cat "$V/radarr.pid" 2>/dev/null)/cmdline" | sed -n 's/^-data=//p'; }
+marker() { [ -e "$V/data-in-share" ] && echo yes || echo no; }
+files() { find "$V" ! -name '*.pid' ! -name gateway.log -printf '%P ' | tr ' ' '\n' | sort | tr '\n' ' '; }
+refused_start() { # name
+  local before; before="$(files)"
+  check "$1: start refused" 1 "$(on "$MISSING" start)"
+  check "$1: message" same "$([ "$(cat "$W/err" 2>/dev/null)" = "$MSG" ] && echo same || cat "$W/err")"
+  check "$1: nothing runs" 0 "$(running)"
+  check "$1: status" 3 "$(on "$MISSING" status)"
+  check "$1: nothing created" same "$([ "$(files)" = "$before" ] && echo same || files)"
+}
+runs_on() { # name, share path, data folder, marker (yes or no)
+  check "$1: start" 0 "$(on "$2" start)"
+  check "$1: data folder" "$3" "$(data_arg)"
+  check "$1: marker" "$4" "$(marker)"
+}
+pg() { printf '<Config>\n  %s\n</Config>\n' "$1" > "$2/config.xml"; } # setting, folder
+
+fresh; refused_start "no share, no data"
+fresh; pg "<LaunchBrowser>False</LaunchBrowser>" "$V"; refused_start "no share, config.xml only"
+fresh; touch "$V/radarr.db" "$V/data-in-share"; refused_start "no share, old database, marker"
+fresh; touch "$V/radarr.db"; ln -s "$W/nowhere" "$V/data-in-share"; refused_start "no share, old database, broken link as marker"
+fresh; touch "$V/radarr.db"; ran_on "$V" "$S"; refused_start "no share, old database, last run on the share"
+fresh; touch "$V/radarr.db"; ran_on "$S"; printf '\0\377\n' >> "$V/radarr.out"
+for _ in {1..20000}; do echo "[Info] MigrationController: another line of a long log"; done >> "$V/radarr.out"
+refused_start "no share, old database, long binary log"
+for x in "<PostgresHost></PostgresHost>" "<PostgresHost> </PostgresHost>" "<PostgresHost />" "<PostgresHost>db" \
+  "<PostgresPort>5432</PostgresPort>" "<!-- <PostgresHost>db</PostgresHost> -->" $'<!--\n<PostgresHost>db</PostgresHost>\n-->'; do
+  fresh; pg "$x" "$V"; refused_start "no share, ${x//$'\n'/ }"
+done
+
+fresh; touch "$V/radarr.db"; runs_on "no share, own database" "$MISSING" "$V" no
+check "no share, own database: status" 0 "$(on "$MISSING" status)"
+fresh; touch "$V/radarr.db"; ran_on "$S" "$V"; runs_on "no share, own database, last run there" "$MISSING" "$V" no
+for x in PostgresHost PostgresMainDbConnectionString; do
+  fresh; pg "<!-- a --><$x>Host=db</$x><!-- b -->" "$V"; runs_on "no share, $x" "$MISSING" "$V" no
+done
+
+fresh; runs_on "share" "$S" "$S" yes
+# Radarr runs: a start leaves it alone, even without its shared folder.
+pids="$(cat "$V/radarr.pid" "$V/gateway.pid")"
+check "share lost while running: start" 0 "$(on "$MISSING" start)"
+check "share lost while running: not restarted" same "$([ "$(cat "$V/radarr.pid" "$V/gateway.pid")" = "$pids" ] && echo same || echo changed)"
+check "share lost while running: both run" 2 "$(running)"
+# Radarr died, its gateway still runs.
+kill -KILL "$(cat "$V/radarr.pid")"
+for _ in {1..50}; do [ "$(running)" = 1 ] && break; sleep 0.1; done
+check "gateway left alone: it runs" 1 "$(running)"
+refused_start "no share, gateway left alone"
+touch "$S/radarr.db"; seed
+runs_on "share back" "$S" "$S" yes
+
+fresh; touch "$V/data-in-share"; runs_on "installed again, old marker" "$S" "$S" yes
+fresh; ln -s "$W/nowhere" "$V/data-in-share"; runs_on "marker not writable" "$S" "$S" no
+fresh; runs_on "share path with a final slash" "$S/" "$S" yes
+# A new shared folder does not hide the data of an install that never used one.
+fresh; touch "$V/radarr.db"; runs_on "own database, new empty share" "$S" "$V" no
+fresh; touch "$V/radarr.db"; ran_on "$V"; runs_on "own database, new empty share, final slash" "$S/" "$V" no
+fresh; pg "<PostgresHost>db</PostgresHost>" "$V"; runs_on "own PostgreSQL, new empty share" "$S" "$V" no
+# An install of the shared folder stays there, whatever an old start left.
+fresh; touch "$V/radarr.db" "$S/radarr.db"; runs_on "old database, share with a database" "$S" "$S" yes
+fresh; touch "$V/radarr.db"; pg "<PostgresHost>db</PostgresHost>" "$S"; runs_on "old database, share with PostgreSQL" "$S" "$S" yes
+fresh; touch "$V/radarr.db"; ran_on "$S"; runs_on "old database, share emptied by the user" "$S" "$S" yes
+fresh; touch "$V/radarr.db" "$V/data-in-share"; runs_on "old database, marker, empty share" "$S" "$S" yes
+fresh; rm -rf "$V" "$W/share2"
+# --- End of shared folder missing.
+
 mv -f "$W/Radarr.real" "$bin"
 rm -f "$W/err"
 # --- End of slow start and dead process.
@@ -104,6 +190,7 @@ rm -f "$W/err"
 r="$(cmd main start)"; check start 0 "$r"; [ "$r" = 0 ] || dump
 check status 0 "$(cmd main status)"
 sleep 2
+check "Radarr names its data folder in its output" yes "$(. "$W/pkg/cmd/common"; rm -f "$SHARE_MARKER"; used_share && echo yes || echo no)"
 check "socket answers" "$OK" "$(sock "http://x$PREFIX/")"
 check "localhost port answers" "$OK" "$(code "http://127.0.0.1:$PORT$PREFIX/")"
 check "LAN blocked" 000 "$(code "http://$lan:$PORT$PREFIX/")"
@@ -211,6 +298,7 @@ uninstall() { # wizard value, TRIM_PKGVAR, share path, [VAR=value...]: exit code
   r=$?
   echo "$r $(cat "$U/err" 2>/dev/null | wc -l)"
 }
+traces() { ls -A "$UVAR" | grep -cE '^(data-in-share|radarr\.out)$'; } # what makes a start without share refused
 no_share() { grep -c '^Radarr shared folder not found' "$U/err"; }
 left() { find "$1" -mindepth 1 | wc -l; } # 1 entry in $UVAR, 5 in $USHARE
 movies() { find "$U/vol1/Movies" "$U/home" -type f | wc -l; } # always 3
@@ -244,6 +332,14 @@ uninstall_setup
 check "uninstall, valid TRIM_PKGVAR, no share" "0 1" "$(uninstall true "$UVAR" "")"
 check "missing share reported" 1 "$(no_share)"
 check "only TRIM_PKGVAR emptied" "0 5 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
+uninstall_setup
+touch "$UVAR/data-in-share" "$UVAR/radarr.out"
+check "uninstall, keep: marker kept" "0 0 2" "$(uninstall false "$UVAR" "$USHARE") $(traces)"
+check "uninstall, delete, no share: marker deleted" "0 1 0" "$(uninstall true "$UVAR" "") $(traces)"
+uninstall_setup
+touch "$UVAR/radarr.db" && rm -f "$USHARE/radarr.db"
+check "uninstall, data in TRIM_PKGVAR, share without database" "0 0" "$(uninstall true "$UVAR" "$USHARE")"
+check "both emptied, movies elsewhere kept" "0 0 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"
 uninstall_setup
 check "uninstall, share path with a final slash" "0 0" "$(uninstall true "$UVAR" "$USHARE/")"
 check "data deleted, movies elsewhere kept" "0 0 3" "$(left "$UVAR") $(left "$USHARE") $(movies)"

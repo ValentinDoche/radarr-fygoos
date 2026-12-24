@@ -23,7 +23,7 @@
 - Can be opened to other devices if you want.
 - Follows the light or dark theme of FygoOS, when Radarr's theme is on **Auto** (the default).
 - Works on ARM64 and x86-64 NAS, with the same package.
-- Keeps its data in a `Radarr` shared folder, visible in Files.
+- Keeps its data in a `Radarr` shared folder, visible in Files. If Radarr does not start or opens empty, that folder may be missing: check its disk and its name, then restart Radarr.
 
 ## Install
 

@@ -42,10 +42,7 @@ empty_dir() {
 }
 
 if [ "${wizard_delete_data:-false}" = "true" ]; then
-  # data_dir only knows share paths without a final slash.
-  shares="${TRIM_DATA_SHARE_PATHS:-}"
-  shares="${shares//\/:/:}"
-  data="$(TRIM_DATA_SHARE_PATHS="${shares%/}" data_dir)"
+  data="$(data_dir)"
   empty_dir var "${TRIM_PKGVAR}"
   # Without the shared folder, data_dir falls back to TRIM_PKGVAR.
   if [ "$data" = "${TRIM_PKGVAR}" ]; then

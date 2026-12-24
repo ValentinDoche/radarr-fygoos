@@ -5,6 +5,21 @@ start_radarr() {
   pid_of radarr >/dev/null && return 0
   port_in_use "$RADARR_PORT" && fail "Port $RADARR_PORT is taken by another app and Radarr needs it. Stop that app or restart the NAS, then start Radarr again."
   local data; data="$(data_dir)"
+  if [ "$data" = "${TRIM_PKGVAR}" ]; then
+    # Shared folder missing: do not start on an empty or old database, unless
+    # Radarr has always run in TRIM_PKGVAR. Its gateway may still be running.
+    if used_share || ! has_data "$data"; then
+      stop_one gateway
+      fail 'The Radarr shared folder is missing or cannot be opened. Check that its disk or volume is back and that the folder is still named "Radarr", then start Radarr again. If the folder is gone for good, uninstall Radarr with "Delete it" and install it again.'
+    fi
+  elif ! used_share && has_data "${TRIM_PKGVAR}" && ! has_data "$data"; then
+    # Radarr has always run in TRIM_PKGVAR and the shared folder is new: its data
+    # stays where it is.
+    data="${TRIM_PKGVAR}"
+  else
+    # Not worth blocking a start.
+    echo "$data" | safe_write "$SHARE_MARKER" 2>/dev/null || echo "Cannot write $SHARE_MARKER." >&2
+  fi
   # First start: no browser, updates come with the package.
   [ -f "$data/config.xml" ] || safe_write "$data/config.xml" <<XML || fail "Cannot write $data/config.xml."
 <Config>
