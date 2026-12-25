@@ -29,7 +29,7 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 
 ## Access: socket, port, External access, desktop entry
 
-- Radarr listens on `127.0.0.1:47878` with URL base `/app/radarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.3.0) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 7878): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
+- Radarr listens on `127.0.0.1:47878` with URL base `/app/radarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.4.1) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 7878): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-theme`, `-host-from-origin` (FygoOS drops its port from `Host`, and the login redirect would lose it), `-csp enforce`, `-unavailable "Radarr is not answering yet. Reload in a minute. If it stays like this, stop and start Radarr in the App Center."`.
 - `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 47878, free unless already held by our gateway. An `open_mode=` line left by 7.1.2-5 or older is ignored, and dropped by the next save.
 - The desktop icon always opens the FygoOS window: `package/app/ui/config` is a gateway iframe (`gatewayPrefix=/app/radarr`, `gatewaySocket=app.sock`). FygoOS keeps the entry it stored at install or update and does not read `ui/config` again (seen on FygoOS 1.2.1202 with Sonarr, sonarr-fygoos issue 3), so the scripts never rewrite it. Do not add a "Desktop icon opens" option again: it had no effect.
