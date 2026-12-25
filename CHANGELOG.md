@@ -1,6 +1,6 @@
 # Changelog
 
-## 7.1.2-6
+## 7.1.2-7
 
 Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).
 
@@ -10,7 +10,7 @@ Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/re
 
 ### Core
 
-- gateway-fygoos v1.3.0: the waiting page reloads by itself until Radarr answers. ([efca60a](https://github.com/ValentinDoche/radarr-fygoos/commit/efca60a))
+- gateway-fygoos v1.4.1: the waiting page reloads by itself until Radarr answers. ([bcea8bf](https://github.com/ValentinDoche/radarr-fygoos/commit/bcea8bf))
 
 ## 7.1.2-5
 

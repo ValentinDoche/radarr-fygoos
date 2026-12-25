@@ -1,5 +1,5 @@
 appname=radarr
-version=7.1.2-6
+version=7.1.2-7
 display_name=Radarr
 desc=<p>Movie collection manager: finds the movies you want, grabs them and sorts them into your library.</p><p><br><a href="https://github.com/ValentinDoche/radarr-fygoos">Package repository</a></p>
 source=thirdparty
@@ -13,4 +13,4 @@ desktop_applaunchname=radarr.main
 checkport=false
 ctl_stop=true
 disable_authorization_path=false
-changelog=Radarr 7.1.2.11103. Fixes: the Desktop icon opens setting is removed, the icon always opens the FygoOS window. Core: gateway-fygoos v1.3.0, the waiting page reloads by itself until Radarr answers.
+changelog=Radarr 7.1.2.11103. Fixes: the Desktop icon opens setting is removed, the icon always opens the FygoOS window. Core: gateway-fygoos v1.4.1, the waiting page reloads by itself until Radarr answers.
