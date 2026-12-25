@@ -263,9 +263,32 @@ before="$(saved)"
 check "upgrade, old tab choice" 0 "$(cmd upgrade_callback)"
 check "upgrade: settings kept" "$before" "$(saved)"
 check "upgrade: the package's entry is kept" same "$(entry)"
-check "upgrade: next save" 0 "$(wizard_port_access=true cmd config_callback)"
-check "upgrade: next save keeps the port, drops the tab choice" "port_access=true port=$PORT2 " "$(saved)"
-check "upgrade: next save keeps the package's entry" same "$(entry)"
+# FygoOS may also save its form values again during an upgrade: with the same port
+# and External access, the file is not rewritten.
+unchanged() { cmp -s "$W/settings.old" "$W/var/settings" && echo same || echo changed; }
+for mode in tab window; do
+  printf 'port_access=true\nport=%s\nopen_mode=%s\n' "$PORT2" "$mode" | tee "$W/settings.old" > "$W/var/settings"
+  for script in config_callback install_callback; do
+    check "same values, old $mode choice: $script" 0 "$(wizard_port=$PORT2 wizard_port_access=true wizard_open_mode=$mode cmd $script)"
+    check "same values, old $mode choice: $script leaves the file" same "$(unchanged)"
+  done
+  check "same values, old $mode choice: port missing from the form" 0 "$(wizard_port_access=true cmd config_callback)"
+  check "same values, old $mode choice: file left without the port too" same "$(unchanged)"
+  check "invalid port, old $mode choice: refused" 1 "$(wizard_port=80 wizard_port_access=true cmd config_callback)"
+  check "invalid port, old $mode choice: file left" same "$(unchanged)"
+done
+rm -f "$W/err"
+check "new port, old choice" 0 "$(wizard_port=$PORT wizard_port_access=true cmd config_callback)"
+check "new port: old choice dropped, External access kept" "port_access=true port=$PORT " "$(saved)"
+cp "$W/settings.old" "$W/var/settings"
+check "new External access, old choice" 0 "$(wizard_port_access=false cmd config_callback)"
+check "new External access: old choice dropped, port kept" "port_access=false port=$PORT2 " "$(saved)"
+mv "$W/var/settings" "$W/target" && ln -s "$W/target" "$W/var/settings"
+check "same values, symlinked settings refused" 1 "$(wizard_port=$PORT2 wizard_port_access=false cmd config_callback)"
+rm -f "$W/var/settings" "$W/err"
+check "no settings file: install_callback" 0 "$(wizard_port=$PORT2 wizard_port_access=false cmd install_callback)"
+check "no settings file: written" "port_access=false port=$PORT2 " "$(saved)"
+check "saves after an upgrade: the package's entry is kept" same "$(entry)"
 rm -f "$W/var/settings"
 check "upgrade, no settings" 0 "$(cmd upgrade_callback)"
 check "upgrade, no settings: the package's entry is kept" same "$(entry)"

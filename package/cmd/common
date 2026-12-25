@@ -105,7 +105,8 @@ port_in_use() {
   ss -Hltn "( sport = :$1 )" 2>/dev/null | grep -q .
 }
 
-# Save the wizard values for the gateway, which re-reads them every 5 s.
+# Save the wizard values for the gateway, which re-reads them every 5 s. A file
+# that already holds them is left as it is: an upgrade must not change it.
 write_settings() {
   local access="false" port="${wizard_port:-$(setting port)}"
   port="${port:-7878}"
@@ -121,6 +122,9 @@ write_settings() {
     && port_in_use "$port"; then
     fail "Port $port is already used on the NAS. Choose another one."
   fi
+
+  [ -f "${SETTINGS}" ] && [ ! -L "${SETTINGS}" ] \
+    && [ "$(setting port)" = "$port" ] && [ "$(setting port_access)" = "$access" ] && return 0
 
   mkdir -p "${TRIM_PKGVAR}" \
     && printf 'port_access=%s\nport=%s\n' "$access" "$port" | safe_write "${SETTINGS}" \
