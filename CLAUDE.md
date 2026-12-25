@@ -27,12 +27,12 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 - Built-in updater off: `package_info` (`UpdateMethod=External`) next to the `bin` folder, plus `UpdateMechanism=External` in config and env. `/api/v3/system/status` shows `packageUpdateMechanism: external`.
 - `.github/workflows/check-upstream.yml`: every 8 h from midnight Paris (`0 23,7,15 * * *`), opens an issue assigned to the owner when `Radarr/Radarr` has a newer release (deduplicated by title).
 
-## Access: socket, port, External access, Window / New tab
+## Access: socket, port, External access, desktop entry
 
 - Radarr listens on `127.0.0.1:47878` with URL base `/app/radarr`. The gateway (gateway-fygoos command, pinned in `src/go.mod`, v1.3.0) listens on `${TRIM_APPDEST}/app.sock` and on the chosen port (default 7878): `127.0.0.1` when External access is off, all addresses otherwise. Settings re-read every 5 s.
 - Gateway flags: `-theme`, `-host-from-origin` (FygoOS drops its port from `Host`, and the login redirect would lose it), `-csp enforce`, `-unavailable "Radarr is not answering yet. Reload in a minute. If it stays like this, stop and start Radarr in the App Center."`.
-- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, `open_mode=window|tab`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 47878, free unless already held by our gateway.
-- `write_entry` rewrites `${TRIM_APPDEST}/ui/config`: gateway iframe (`gatewayPrefix=/app/radarr`, `gatewaySocket=app.sock`) or, with External access + `open_mode=tab`, `"type":"url","protocol":"http","port":"<port>","url":"/app/radarr/"`. `upgrade_callback` calls it again.
+- `$TRIM_PKGVAR/settings`: `port_access=`, `port=`, written by `write_settings` (`cmd/common`) from `install_callback` and `config_callback`. Port checked: 1024-65535, not 47878, free unless already held by our gateway. An `open_mode=` line left by 7.1.2-5 or older is ignored, and dropped by the next save.
+- The desktop icon always opens the FygoOS window: `package/app/ui/config` is a gateway iframe (`gatewayPrefix=/app/radarr`, `gatewaySocket=app.sock`). FygoOS keeps the entry it stored at install or update and does not read `ui/config` again (seen on FygoOS 1.2.1202 with Sonarr, sonarr-fygoos issue 3), so the scripts never rewrite it. Do not add a "Desktop icon opens" option again: it had no effect.
 - `safe_write` for every file the scripts write (temp file + `mv -f`, refuses symlinks).
 - Admin-only desktop entry (`allUsers:false`, `accessPerm:readonly`).
 
@@ -41,7 +41,7 @@ Radarr packaged for FygoOS (fnOS), native, no Docker. Repo https://github.com/Va
 - No empty form (`[]`): FygoOS 1.2.1010 refuses the package. Leave the file out.
 - A switch that is off has no `initValue`: FygoOS shows the string `"false"` as on, and refuses a JSON boolean.
 - `wizard/install`: short `tips` (folder access, then the login), switch `wizard_port_access` ("Lets other devices on your network open Radarr. You can turn it on later in App Settings."), text `wizard_port` ("Keep 7878 unless another app already uses it."). Keep it short: CI looks for a dialog of 650x567, within 25 px, to take the screenshot.
-- `wizard/config`: `wizard_port` ("Prowlarr and other apps on the NAS use this port, for example http://127.0.0.1:7878."), switch `wizard_port_access` ("Lets other devices on your network open Radarr at the NAS address followed by this port."), radio `wizard_open_mode` "Desktop icon opens" ("New browser tab only works with External access on.").
+- `wizard/config`: `wizard_port` ("Prowlarr and other apps on the NAS use this port, for example http://127.0.0.1:7878."), switch `wizard_port_access` ("Lets other devices on your network open Radarr at the NAS address followed by this port.").
 - `wizard/uninstall`: keep / delete data ("Deleting empties the Radarr shared folder, including any movie you put in it. Movies in other folders are kept.").
 - Short plain helpText, no HTML entities, no over-explaining.
 
@@ -70,7 +70,7 @@ Output `dist/radarr.fpk` (~220 MB). `tools/fixperms.py` sets root owner, 0755 fo
 
 - `tests/integration.sh [fpk]` (default `dist/radarr.fpk`; `APP=radarr PREFIX=/app/radarr PORT=17878 SHARE=Radarr OK="200|302"`). Run it in WSL before tagging, from the repo folder: `wsl -d Debian -- bash tests/integration.sh`. CI runs it too.
 - CI runs `tests/integration.sh` on x86-64 and on a native ARM64 runner (`ubuntu-24.04-arm`, job `test-arm64` in `release.yml`); both must pass before a release.
-- Covered: install, slow start, dead process, missing shared folder (with the fake Radarr), replaced binaries, internal port taken, stale PID files, socket, port, External access, port change, refused ports, desktop entry (settings and upgrade), uninstall. "Another program" on a port is a copy of the gateway (`other_start`), so the tests need no extra tool.
+- Covered: install, slow start, dead process, missing shared folder (with the fake Radarr), replaced binaries, internal port taken, stale PID files, socket, port, External access, port change, refused ports, desktop entry never changed (settings and upgrade), uninstall. "Another program" on a port is a copy of the gateway (`other_start`), so the tests need no extra tool.
 - Uninstall cases: `RADARR_UNINSTALL_TEST_ROOT` (tests only) moves the root `uninstall_callback` accepts from `/` to a folder in `/tmp`: `<root>/vol*` and `<root>/var/apps` replace `/vol*` and `/var/apps`, nothing outside `<root>` can be deleted, an invalid value refuses everything.
 - Manual checks: `/app/radarr/api/v3/system/status` (API key from `config.xml`) shows `urlBase: /app/radarr`, `packageUpdateMechanism: external`; `ss -ltn` shows Radarr on `127.0.0.1:47878` only.
 - CSP: test pages in headless Chrome from Windows on the WSL port, first with `-csp report`, and look for `csp` lines in `gateway.log`.

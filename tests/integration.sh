@@ -30,7 +30,8 @@ fi
 lan="$(hostname -I | awk '{print $1}')"
 cmd() { bash "$W/pkg/cmd/$1" "${@:2}" >/dev/null 2>&1; echo $?; }
 saved() { tr '\n' ' ' < "$W/var/settings"; }
-entry() { grep -oE '"(type|port)": "[^"]*"' "$W/app/ui/config" | tr -d '"' | tr '\n' ' '; }
+# The desktop entry is the one of the package: FygoOS never reads a later change.
+entry() { cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed; }
 wait_code() { # url: its HTTP code once it answers, 000 after 15 s
   local c
   for _ in {1..15}; do c="$(code "$1")"; [ "$c" = 000 ] || break; sleep 1; done
@@ -197,15 +198,16 @@ check "LAN blocked" 000 "$(code "http://$lan:$PORT$PREFIX/")"
 check "CSP header" 1 "$(curl -s -m 5 -o /dev/null -D - -H 'Accept: text/html' --unix-socket "$W/app/app.sock" "http://x$PREFIX/" | grep -ci '^content-security-policy:')"
 check "desktop entry is a window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
+# wizard_open_mode: a value that FygoOS may still hold from 7.1.2-5 or older.
 check "External access on" 0 "$(wizard_port=$PORT wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
 sleep 6
 check "LAN open" "$OK" "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry is a tab" 1 "$(grep -c '"type": "url"' "$W/app/ui/config")"
+check "old tab choice: not saved" "port_access=true port=$PORT " "$(saved)"
+check "old tab choice: the package's entry is kept" same "$(entry)"
 
-check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false wizard_open_mode=tab cmd config_callback)"
+check "External access off" 0 "$(wizard_port=$PORT wizard_port_access=false cmd config_callback)"
 sleep 6
 check "LAN closed again" 000 "$(code "http://$lan:$PORT$PREFIX/")"
-check "desktop entry back to window" 1 "$(grep -c '"type": "iframe"' "$W/app/ui/config")"
 
 check "port missing from the form" 0 "$(cmd config_callback)"
 check "saved port kept" "$PORT" "$(sed -n 's/^port=//p' "$W/var/settings")"
@@ -220,7 +222,7 @@ rm -f "$W/var/settings" && mv "$W/settings.bak" "$W/var/settings"
 other_start "$BUSY"
 before="$(saved)"
 refused() { # port, error message
-  check "port '$1' refused" 1 "$(wizard_port="$1" wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
+  check "port '$1' refused" 1 "$(wizard_port="$1" wizard_port_access=true cmd config_callback)"
   check "port '$1': reason" "$2" "$(cat "$W/err")"
   check "port '$1': settings kept" "$before" "$(saved)"
   rm -f "$W/err"
@@ -255,24 +257,18 @@ check "PID of another program: stop" 0 "$(cmd main stop)"
 check "PID of another program: left alone" yes "$(kill -0 "$other" 2>/dev/null && echo yes || echo no)"
 other_stop
 
-# --- Upgrade: the new package brings its own desktop entry.
-check "tab mode saved" 0 "$(wizard_port=$PORT2 wizard_port_access=true wizard_open_mode=tab cmd config_callback)"
-cp "$W/app/ui/config" "$W/entry.tab"
-cp "$W/entry.package" "$W/app/ui/config"
-check "upgrade, External access on" 0 "$(cmd upgrade_callback)"
-check "upgrade: the entry is a tab again" "type: url port: $PORT2 " "$(entry)"
-printf 'port_access=false\nport=%s\nopen_mode=tab\n' "$PORT2" > "$W/var/settings"
-cp "$W/entry.package" "$W/app/ui/config"
-check "upgrade, External access off" 0 "$(cmd upgrade_callback)"
-check "upgrade: the entry stays a window" "type: iframe " "$(entry)"
-# From a tab entry, to see that it is really rewritten.
-cp "$W/entry.tab" "$W/app/ui/config"
-check "upgrade, External access off, tab entry" 0 "$(cmd upgrade_callback)"
-check "upgrade: the entry becomes a window" "type: iframe " "$(entry)"
+# --- Upgrade from 7.1.2-5 or older, with "New browser tab" saved.
+printf 'port_access=true\nport=%s\nopen_mode=tab\n' "$PORT2" > "$W/var/settings"
+before="$(saved)"
+check "upgrade, old tab choice" 0 "$(cmd upgrade_callback)"
+check "upgrade: settings kept" "$before" "$(saved)"
+check "upgrade: the package's entry is kept" same "$(entry)"
+check "upgrade: next save" 0 "$(wizard_port_access=true cmd config_callback)"
+check "upgrade: next save keeps the port, drops the tab choice" "port_access=true port=$PORT2 " "$(saved)"
+check "upgrade: next save keeps the package's entry" same "$(entry)"
 rm -f "$W/var/settings"
-cp "$W/entry.package" "$W/app/ui/config"
 check "upgrade, no settings" 0 "$(cmd upgrade_callback)"
-check "upgrade: the package's entry is kept" same "$(cmp -s "$W/entry.package" "$W/app/ui/config" && echo same || echo changed)"
+check "upgrade, no settings: the package's entry is kept" same "$(entry)"
 
 # ---- Uninstall: keep or delete the data --------------------------------------
 # uninstall_callback only deletes in /vol* and /var/apps. Here $U stands for /

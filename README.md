@@ -73,12 +73,9 @@ To open it from other devices, turn on **External access** in **System Settings 
   </tr>
 </table>
 
-### Other settings
+### Port
 
-You find these in **System Settings → Apps → Radarr → Settings → Edit** too:
-
-- **Port**: 7878 by default. Change it if another app already uses it.
-- **Desktop icon opens**: a FygoOS window, or a new browser tab. The tab only works with External access on.
+Radarr uses port 7878 by default. If another app already uses it, change it in **System Settings → Apps → Radarr → Settings → Edit** too.
 
 ### Connecting Prowlarr
 
@@ -87,7 +84,7 @@ In Prowlarr, open **Settings → Apps**, add Radarr and enter `http://127.0.0.1:
 ### Security
 
 - Port 7878 uses HTTP, without encryption. To use Radarr from the internet, put a reverse proxy with HTTPS in front of it.
-- The FygoOS window shares its address with FygoOS, so a security flaw in Radarr could reach your FygoOS session. Radarr also shows content from other sites (indexers, movie information). The package blocks injected scripts to reduce this risk. Opening Radarr in a new browser tab avoids it.
+- The FygoOS window shares its address with FygoOS, so a security flaw in Radarr could reach your FygoOS session. Radarr also shows content from other sites (indexers, movie information). The package blocks injected scripts to reduce this risk. To keep Radarr more separate from FygoOS, turn on External access and open `http://<NAS IP>:7878` in a browser instead. This opens the port to your network, without encryption.
 - The `Radarr` shared folder contains Radarr's API key and database. Only share it with people you trust.
 
 ## Updates
