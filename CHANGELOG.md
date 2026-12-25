@@ -1,5 +1,17 @@
 # Changelog
 
+## 7.1.2-6
+
+Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).
+
+### Fixes
+
+- The "Desktop icon opens" setting is removed: the desktop icon always opens the FygoOS window. On FygoOS 1.2.1202 the choice did not change what the icon opens. With External access on, Radarr still opens in a browser at the NAS address followed by the port. ([7695708](https://github.com/ValentinDoche/radarr-fygoos/commit/7695708))
+
+### Core
+
+- gateway-fygoos v1.3.0: the waiting page reloads by itself until Radarr answers. ([efca60a](https://github.com/ValentinDoche/radarr-fygoos/commit/efca60a))
+
 ## 7.1.2-5
 
 Radarr 7.1.2.11103 ([upstream release notes](https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103)).
